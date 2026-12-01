@@ -1,0 +1,54 @@
+diff --git a/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.android.js b/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.android.js
+index 2add5cb..8baa2f7 100644
+--- a/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.android.js
++++ b/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.android.js
+@@ -34,11 +34,6 @@ const DateTimePickerModal = memo(
+     if (!isVisible || !currentMode) return null;
+ 
+     const handleChange = (event, date) => {
+-      if (event.type === 'dismissed') {
+-        onCancel();
+-        onHide(false);
+-        return;
+-      }
+       let nextDate = date;
+       if (mode === 'datetime') {
+         if (currentMode === 'date') {
+@@ -57,13 +52,23 @@ const DateTimePickerModal = memo(
+       onConfirm(nextDate);
+       onHide(true, nextDate);
+     };
++    const handleDismiss = () => {
++      onCancel();
++      onHide(false);
++    };
++    const handleNeutralButtonPress = () => {
++      onConfirm(date);
++      onHide(true, date);
++    };
+ 
+     return (
+       <DateTimePicker
+         {...otherProps}
+         mode={currentMode}
+         value={date}
+-        onChange={handleChange}
++        onValueChange={handleChange}
++        onDismiss={handleDismiss}
++        onNeutralButtonPress={handleNeutralButtonPress}
+       />
+     );
+   },
+diff --git a/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.ios.js b/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.ios.js
+index 6ef0b0a..482b711 100644
+--- a/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.ios.js
++++ b/node_modules/react-native-modal-datetime-picker/src/DateTimePickerModal.ios.js
+@@ -178,7 +178,7 @@ export class DateTimePickerModal extends React.PureComponent {
+               display={display || "spinner"}
+               {...otherProps}
+               value={this.state.currentDate}
+-              onChange={this.handleChange}
++              onValueChange={this.handleChange}
+               // Recent versions @react-native-community/datetimepicker (at least starting with 6.7.0)
+               // have a peculiar iOS behaviour where sometimes, for example in react-native Modal,
+               // the inline picker is not rendered correctly if in datetime mode. Explicitly setting the height

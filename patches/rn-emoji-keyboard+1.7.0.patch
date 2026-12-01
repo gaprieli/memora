@@ -1,0 +1,187 @@
+diff --git a/node_modules/rn-emoji-keyboard/lib/commonjs/components/ConditionalContainer.js b/node_modules/rn-emoji-keyboard/lib/commonjs/components/ConditionalContainer.js
+index 11f5328..73006da 100644
+--- a/node_modules/rn-emoji-keyboard/lib/commonjs/components/ConditionalContainer.js
++++ b/node_modules/rn-emoji-keyboard/lib/commonjs/components/ConditionalContainer.js
+@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
+ exports.IsSafeAreaWrapper = exports.ConditionalContainer = void 0;
+ var _react = _interopRequireDefault(require("react"));
+ var _reactNative = require("react-native");
++var _reactNativeSafeAreaContext = require("react-native-safe-area-context");
+ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
+ const ConditionalContainer = _ref => {
+   let {
+@@ -22,7 +23,7 @@ const IsSafeAreaWrapper = _ref2 => {
+     isSafeArea,
+     ...props
+   } = _ref2;
+-  return isSafeArea ? /*#__PURE__*/_react.default.createElement(_reactNative.SafeAreaView, props, children) : /*#__PURE__*/_react.default.createElement(_reactNative.View, props, children);
++  return isSafeArea ? /*#__PURE__*/_react.default.createElement(_reactNativeSafeAreaContext.SafeAreaView, props, children) : /*#__PURE__*/_react.default.createElement(_reactNative.View, props, children);
+ };
+ exports.IsSafeAreaWrapper = IsSafeAreaWrapper;
+ //# sourceMappingURL=ConditionalContainer.js.map
+\ No newline at end of file
+diff --git a/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiCategory.js b/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiCategory.js
+index 2c01afd..f33235e 100644
+--- a/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiCategory.js
++++ b/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiCategory.js
+@@ -115,13 +115,13 @@ const EmojiCategory = /*#__PURE__*/React.memo(_ref2 => {
+   const keyExtractor = React.useCallback(item => item.name, []);
+   const [maxIndex, setMaxIndex] = React.useState(0);
+ 
+-  // with InteractionManager we can show emojis after interaction is finished
+-  // It helps with delay during category change animation
+-  _reactNative.InteractionManager.runAfterInteractions(() => {
+-    if (maxIndex === 0 && data.length) {
++  React.useEffect(() => {
++    if (maxIndex !== 0 || !data.length) return;
++    const idleCallback = requestIdleCallback(() => {
+       setMaxIndex(minimalEmojisAmountToDisplay);
+-    }
+-  });
++    });
++    return () => cancelIdleCallback(idleCallback);
++  }, [data, maxIndex, minimalEmojisAmountToDisplay]);
+   const onEndReached = () => {
+     if (maxIndex <= data.length) {
+       setMaxIndex(data.length);
+diff --git a/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiStaticKeyboard.js b/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiStaticKeyboard.js
+index 7e954a4..ea488b6 100644
+--- a/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiStaticKeyboard.js
++++ b/node_modules/rn-emoji-keyboard/lib/commonjs/components/EmojiStaticKeyboard.js
+@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
+ exports.EmojiStaticKeyboard = void 0;
+ var React = _interopRequireWildcard(require("react"));
+ var _reactNative = require("react-native");
++var _reactNativeSafeAreaContext = require("react-native-safe-area-context");
+ var _EmojiCategory = require("./EmojiCategory");
+ var _KeyboardContext = require("../contexts/KeyboardContext");
+ var _Categories = require("./Categories");
+@@ -99,7 +100,7 @@ const EmojiStaticKeyboard = /*#__PURE__*/React.memo(() => {
+     onLayout: e => setWidth(e.nativeEvent.layout.width)
+   }, /*#__PURE__*/React.createElement(_ConditionalContainer.ConditionalContainer, {
+     condition: !disableSafeArea,
+-    container: children => /*#__PURE__*/React.createElement(_reactNative.SafeAreaView, {
++    container: children => /*#__PURE__*/React.createElement(_reactNativeSafeAreaContext.SafeAreaView, {
+       style: [styles.flex, categoryPosition === 'top' && styles.containerReverse]
+     }, children)
+   }, /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(_reactNative.View, {
+diff --git a/node_modules/rn-emoji-keyboard/lib/module/components/ConditionalContainer.js b/node_modules/rn-emoji-keyboard/lib/module/components/ConditionalContainer.js
+index b11e510..865551c 100644
+--- a/node_modules/rn-emoji-keyboard/lib/module/components/ConditionalContainer.js
++++ b/node_modules/rn-emoji-keyboard/lib/module/components/ConditionalContainer.js
+@@ -1,5 +1,6 @@
+ import React from 'react';
+-import { SafeAreaView, View } from 'react-native';
++import { View } from 'react-native';
++import { SafeAreaView } from 'react-native-safe-area-context';
+ export const ConditionalContainer = _ref => {
+   let {
+     children,
+diff --git a/node_modules/rn-emoji-keyboard/lib/module/components/EmojiCategory.js b/node_modules/rn-emoji-keyboard/lib/module/components/EmojiCategory.js
+index a858fed..2728426 100644
+--- a/node_modules/rn-emoji-keyboard/lib/module/components/EmojiCategory.js
++++ b/node_modules/rn-emoji-keyboard/lib/module/components/EmojiCategory.js
+@@ -8,7 +8,6 @@ import { useKeyboardStore } from '../store/useKeyboardStore';
+ import { parseEmoji } from '../utils/parseEmoji';
+ import { removeSkinToneModifier } from '../utils/skinToneSelectorUtils';
+ import { useKeyboard } from '../hooks/useKeyboard';
+-import { InteractionManager } from 'react-native';
+ const emptyEmoji = {
+   emoji: '',
+   name: 'blank emoji',
+@@ -108,13 +107,13 @@ export const EmojiCategory = /*#__PURE__*/React.memo(_ref2 => {
+   const keyExtractor = React.useCallback(item => item.name, []);
+   const [maxIndex, setMaxIndex] = React.useState(0);
+ 
+-  // with InteractionManager we can show emojis after interaction is finished
+-  // It helps with delay during category change animation
+-  InteractionManager.runAfterInteractions(() => {
+-    if (maxIndex === 0 && data.length) {
++  React.useEffect(() => {
++    if (maxIndex !== 0 || !data.length) return;
++    const idleCallback = requestIdleCallback(() => {
+       setMaxIndex(minimalEmojisAmountToDisplay);
+-    }
+-  });
++    });
++    return () => cancelIdleCallback(idleCallback);
++  }, [data, maxIndex, minimalEmojisAmountToDisplay]);
+   const onEndReached = () => {
+     if (maxIndex <= data.length) {
+       setMaxIndex(data.length);
+diff --git a/node_modules/rn-emoji-keyboard/lib/module/components/EmojiStaticKeyboard.js b/node_modules/rn-emoji-keyboard/lib/module/components/EmojiStaticKeyboard.js
+index 505c217..77f8934 100644
+--- a/node_modules/rn-emoji-keyboard/lib/module/components/EmojiStaticKeyboard.js
++++ b/node_modules/rn-emoji-keyboard/lib/module/components/EmojiStaticKeyboard.js
+@@ -1,6 +1,7 @@
+ function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+ import * as React from 'react';
+-import { StyleSheet, View, Animated, SafeAreaView, Platform } from 'react-native';
++import { StyleSheet, View, Animated, Platform } from 'react-native';
++import { SafeAreaView } from 'react-native-safe-area-context';
+ import { EmojiCategory } from './EmojiCategory';
+ import { KeyboardContext } from '../contexts/KeyboardContext';
+ import { Categories, CATEGORY_ELEMENT_WIDTH } from './Categories';
+diff --git a/node_modules/rn-emoji-keyboard/src/components/ConditionalContainer.tsx b/node_modules/rn-emoji-keyboard/src/components/ConditionalContainer.tsx
+index e569172..89ad369 100644
+--- a/node_modules/rn-emoji-keyboard/src/components/ConditionalContainer.tsx
++++ b/node_modules/rn-emoji-keyboard/src/components/ConditionalContainer.tsx
+@@ -1,5 +1,6 @@
+ import React, { type ReactNode } from 'react'
+-import { SafeAreaView, View, type ViewProps } from 'react-native'
++import { View, type ViewProps } from 'react-native'
++import { SafeAreaView } from 'react-native-safe-area-context'
+ 
+ type ConditionalContainerTypes = {
+   children: ReactNode
+diff --git a/node_modules/rn-emoji-keyboard/src/components/EmojiCategory.tsx b/node_modules/rn-emoji-keyboard/src/components/EmojiCategory.tsx
+index 6869a04..9137a06 100644
+--- a/node_modules/rn-emoji-keyboard/src/components/EmojiCategory.tsx
++++ b/node_modules/rn-emoji-keyboard/src/components/EmojiCategory.tsx
+@@ -14,7 +14,6 @@ import { useKeyboardStore } from '../store/useKeyboardStore'
+ import { parseEmoji } from '../utils/parseEmoji'
+ import { removeSkinToneModifier } from '../utils/skinToneSelectorUtils'
+ import { useKeyboard } from '../hooks/useKeyboard'
+-import { InteractionManager } from 'react-native'
+ 
+ const emptyEmoji: JsonEmoji = {
+   emoji: '',
+@@ -147,13 +146,15 @@ export const EmojiCategory = React.memo(
+ 
+     const [maxIndex, setMaxIndex] = React.useState(0)
+ 
+-    // with InteractionManager we can show emojis after interaction is finished
+-    // It helps with delay during category change animation
+-    InteractionManager.runAfterInteractions(() => {
+-      if (maxIndex === 0 && data.length) {
++    React.useEffect(() => {
++      if (maxIndex !== 0 || !data.length) return
++
++      const idleCallback = requestIdleCallback(() => {
+         setMaxIndex(minimalEmojisAmountToDisplay)
+-      }
+-    })
++      })
++
++      return () => cancelIdleCallback(idleCallback)
++    }, [data, maxIndex, minimalEmojisAmountToDisplay])
+ 
+     const onEndReached = () => {
+       if (maxIndex <= data.length) {
+diff --git a/node_modules/rn-emoji-keyboard/src/components/EmojiStaticKeyboard.tsx b/node_modules/rn-emoji-keyboard/src/components/EmojiStaticKeyboard.tsx
+index ff00d44..fb26be0 100644
+--- a/node_modules/rn-emoji-keyboard/src/components/EmojiStaticKeyboard.tsx
++++ b/node_modules/rn-emoji-keyboard/src/components/EmojiStaticKeyboard.tsx
+@@ -4,11 +4,11 @@ import {
+   View,
+   FlatList,
+   Animated,
+-  SafeAreaView,
+   Platform,
+   type NativeScrollEvent,
+   type NativeSyntheticEvent,
+ } from 'react-native'
++import { SafeAreaView } from 'react-native-safe-area-context'
+ import { type EmojisByCategory } from '../types'
+ import { EmojiCategory } from './EmojiCategory'
+ import { KeyboardContext } from '../contexts/KeyboardContext'
