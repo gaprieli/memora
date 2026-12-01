@@ -4,6 +4,8 @@ import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Vie
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MemoraBrand } from '../../components/MemoraBrand';
+import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { MemoryCover } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { useApprovedPlaces } from '../../hooks/useApprovedPlaces';
@@ -36,6 +38,7 @@ function SectionHeading({ title, action, onAction }: { title: string; action?: s
 
 export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => void; onCreate: () => void }) {
   const navigation = useNavigation<Navigation>();
+  const { highContrast } = useAccessibility();
   const { account } = useAuth();
   const { memories, loading: memoriesLoading, error: memoriesError } = useFeedMemories();
   const { places, loading: placesLoading, error: placesError } = useApprovedPlaces();
@@ -62,27 +65,22 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View style={styles.brandRow}>
-            <View style={styles.brandMark}><Text style={styles.brandMarkText}>m</Text></View>
-            <Text style={styles.brandName}>memora</Text>
-          </View>
+          <MemoraBrand />
           <Pressable onPress={() => onTab('Profile')} accessibilityRole="button" accessibilityLabel="Abrir meu perfil">
             <Avatar uri={account?.photoUrl ?? ''} name={firstName} size={42} />
           </Pressable>
         </View>
 
-        <View style={styles.greeting}>
+        <View style={[styles.greeting, highContrast && styles.contrast]}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.greetingTitle}>Oi, {firstName}.</Text>
-            <Text style={styles.subtitle}>O que vamos guardar hoje?</Text>
+            <Text accessibilityRole="header" style={[styles.greetingTitle, highContrast && styles.contrastText]}>Oi, {firstName}.</Text>
+            <Text style={[styles.subtitle, highContrast && styles.contrastText]}>Qual viagem você quer guardar?</Text>
           </View>
+          <Pressable onPress={onCreate} style={({ pressed }) => [styles.composer, highContrast && styles.contrast, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.composerText}>Criar memória</Text>
+            <Text style={styles.composerAddText} aria-hidden>＋</Text>
+          </Pressable>
         </View>
-
-        <Pressable onPress={onCreate} style={({ pressed }) => [styles.composer, pressed && styles.pressed]} accessibilityRole="button">
-          <Avatar uri={account?.photoUrl ?? ''} name={firstName} size={40} />
-          <Text style={styles.composerText}>Compartilhe uma viagem...</Text>
-          <View style={styles.composerAdd}><Text style={styles.composerAddText}>＋</Text></View>
-        </Pressable>
 
         <View style={styles.section}>
           <SectionHeading title="Viajantes para conhecer" />
@@ -170,41 +168,38 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F6F4EE' },
-  content: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 112, gap: 22 },
+  screen: { flex: 1, backgroundColor: colors.paper },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  brandMark: { width: 32, height: 32, borderRadius: 11, backgroundColor: colors.mossDark, alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: colors.paperLight, fontSize: 24, fontFamily: typography.editorial, fontWeight: '800', lineHeight: 28 },
-  brandName: { color: colors.ink, fontSize: 21, fontFamily: typography.editorial, fontWeight: '800', letterSpacing: -0.5 },
-  greeting: { paddingVertical: 4 },
-  greetingCopy: { gap: 4 },
-  greetingTitle: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '700', fontFamily: typography.editorial },
-  subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 20 },
-  avatar: { backgroundColor: '#DDE5D5', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  greeting: { padding: 20, gap: 16, borderRadius: 18, backgroundColor: colors.ink, borderWidth: 1, borderColor: colors.ink },
+  greetingCopy: { gap: 5 },
+  greetingTitle: { color: colors.white, fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },
+  subtitle: { color: colors.sage, fontSize: 14, lineHeight: 20 },
+  contrast: { backgroundColor: colors.white, borderColor: '#111111' },
+  contrastText: { color: '#111111' },
+  avatar: { backgroundColor: colors.paperDark, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   avatarInitials: { color: colors.mossDark, fontWeight: '800', fontSize: 16 },
-  composer: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 13, borderRadius: 17, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E9E5DC' },
-  composerText: { color: '#827D73', flex: 1, fontSize: 14 },
-  composerAdd: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.mossDark, alignItems: 'center', justifyContent: 'center' },
-  composerAddText: { color: colors.white, fontSize: 22, lineHeight: 26 },
+  composer: { minHeight: 46, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 11, backgroundColor: '#F6A67D', borderWidth: 1, borderColor: colors.ink },
+  composerText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  composerAddText: { color: colors.ink, fontSize: 20 },
   section: { gap: 12 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: colors.ink, fontSize: 19, fontFamily: typography.editorial, fontWeight: '800' },
   sectionAction: { color: colors.mossDark, fontSize: 12, fontWeight: '800' },
   horizontalList: { gap: 10, paddingRight: 18 },
-  personCard: { width: 132, minHeight: 151, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: '#EAE5DA', backgroundColor: colors.white, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  personCard: { width: 132, minHeight: 151, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   personIdentity: { alignItems: 'center', gap: 5 },
   personName: { color: colors.ink, maxWidth: 112, fontSize: 13, fontWeight: '800' },
   personUsername: { color: colors.inkSoft, maxWidth: 112, fontSize: 11 },
-  followButton: { width: '100%', minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: '#D9E1D2', alignItems: 'center', justifyContent: 'center' },
+  followButton: { width: '100%', minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   followingButton: { opacity: 0.65 },
   followButtonText: { color: colors.mossDark, fontSize: 12, fontWeight: '800' },
   destinationCard: { width: 218, height: 138, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sage },
   destinationImage: { width: '100%', height: '100%', position: 'absolute', resizeMode: 'cover' },
   destinationFallback: { alignItems: 'center', justifyContent: 'center' },
-  destinationFallbackGreen: { backgroundColor: '#819379' },
-  destinationFallbackGold: { backgroundColor: '#B99C6A' },
+  destinationFallbackGreen: { backgroundColor: colors.petrol },
+  destinationFallbackGold: { backgroundColor: colors.terracotta },
   destinationFallbackLabel: { color: 'rgba(255,255,255,.86)', fontSize: 12, fontWeight: '700' },
   destinationShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(22,28,21,.28)' },
   destinationCopy: { flex: 1, justifyContent: 'flex-end', padding: 13, gap: 4 },
@@ -213,7 +208,7 @@ const styles = StyleSheet.create({
   loader: { paddingVertical: 18 },
   helperText: { color: colors.inkSoft, fontSize: 13, lineHeight: 19 },
   errorText: { color: colors.danger, fontSize: 13, lineHeight: 19 },
-  postCard: { padding: 14, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E9E5DC', gap: 12 },
+  postCard: { padding: 14, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 12 },
   postAuthor: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   postAuthorCopy: { flex: 1, gap: 2 },
   authorName: { color: colors.ink, fontSize: 13, fontWeight: '800' },
@@ -224,10 +219,10 @@ const styles = StyleSheet.create({
   postStory: { color: colors.inkSoft, fontSize: 12, lineHeight: 17 },
   postLocation: { color: colors.mossDark, fontSize: 11, fontWeight: '800', marginTop: 2 },
   postCover: { width: 96, height: 108, flexShrink: 0 },
-  postFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F0EEE8' },
+  postFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   postMood: { color: colors.terracotta, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, flex: 1 },
   postReadMore: { color: colors.mossDark, fontSize: 11, fontWeight: '800' },
-  emptyFeed: { paddingVertical: 18, alignItems: 'flex-start', gap: 8, borderTopWidth: 1, borderTopColor: '#E9E5DC' },
+  emptyFeed: { paddingVertical: 18, alignItems: 'flex-start', gap: 8, borderTopWidth: 1, borderTopColor: colors.line },
   emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' },
   emptyAction: { marginTop: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.mossDark },
   emptyActionText: { color: colors.white, fontSize: 12, fontWeight: '800' },

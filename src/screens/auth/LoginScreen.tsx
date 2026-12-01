@@ -1,13 +1,16 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { FormField, PaperCard, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
+import { FormField, PrimaryButton } from '../../components';
 import { EmailVerificationRequiredError, login } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
 import { MemoraBrand } from '../../components/MemoraBrand';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { TravelPostcard } from '../../components/TravelPostcard';
-import { colors, typography } from '../../theme/palette';
+import { colors } from '../../theme/palette';
 import type { AuthStackParamList } from '../../types';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
 import { isValidEmail } from '../../utils/validation';
@@ -15,7 +18,7 @@ import { isValidEmail } from '../../utils/validation';
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation, route }: Props) {
-  const { width } = useWindowDimensions();
+  const { highContrast } = useAccessibility();
   const { refreshAccount } = useAuth();
   const [identifier, setIdentifier] = useState(route.params?.email ?? '');
   const [password, setPassword] = useState('');
@@ -37,45 +40,69 @@ export function LoginScreen({ navigation, route }: Props) {
   };
 
   return (
-    <ScrapbookScreen keyboard contentStyle={styles.content}>
-      <View style={[styles.layout, width >= 780 && styles.wideLayout]}>
-        <View style={styles.intro}>
-          <MemoraBrand />
-          <Text accessibilityRole="header" style={styles.title}>Toda viagem vira história.</Text>
-          <Text style={styles.subtitle}>Seu diário de viagem para guardar lugares, sentimentos e histórias que merecem ficar.</Text>
-          <TravelPostcard />
-        </View>
-        <PaperCard style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text accessibilityRole="header" style={styles.cardTitle}>De volta ao diário?</Text>
-            <Text style={styles.subtitle}>Entre para abrir suas memórias.</Text>
+    <SafeAreaView style={[styles.screen, highContrast && styles.contrast]} edges={['top', 'left', 'right']}>
+      <StatusBar style={highContrast ? 'dark' : 'light'} />
+      <KeyboardAvoidingView style={[styles.keyboard, highContrast && styles.contrast]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+          <View style={[styles.hero, highContrast && styles.contrast]}>
+            {!highContrast && <View style={styles.orbit} pointerEvents="none" aria-hidden />}
+            <View style={styles.heroRow}>
+              <View style={styles.heroBrand}>
+                <MemoraBrand inverse />
+                <Text style={[styles.descriptor, highContrast && styles.contrastText]}>Diário de viagens</Text>
+              </View>
+              <TravelPostcard />
+            </View>
           </View>
-          <FormField label="E-mail" value={identifier} onChangeText={setIdentifier} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="email@exemplo.com" />
-          <FormField label="Senha" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" />
-          <Pressable style={styles.passwordToggle} onPress={() => setShowPassword((value) => !value)} accessibilityRole="button"><Text style={styles.registerText}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</Text></Pressable>
-          <PrimaryButton label="Entrar no meu diário" onPress={submit} loading={loading} />
-          <SecondaryButton label="Esqueci minha senha" onPress={() => navigation.navigate('ForgotPassword')} />
-          <View style={styles.register}>
-            <Text style={styles.registerText}>Ainda não tem um diário?</Text>
-            <SecondaryButton label="Criar uma conta" onPress={() => navigation.navigate('RegisterChoice')} />
+          <View style={[styles.sheet, highContrast && styles.contrast]}>
+            <View style={styles.form}>
+              <View style={styles.formHeading}>
+                <Text accessibilityRole="header" style={styles.title}>Entre no Memora</Text>
+                <Text style={styles.subtitle}>Acesse seu diário de viagens.</Text>
+              </View>
+              <FormField label="E-mail" value={identifier} onChangeText={setIdentifier} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="email@exemplo.com" />
+              <FormField label="Senha" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" />
+              <View style={styles.links}>
+                <Pressable style={styles.link} onPress={() => setShowPassword((value) => !value)} accessibilityRole="button">
+                  <Text style={styles.linkText}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</Text>
+                </Pressable>
+                <Pressable style={styles.link} onPress={() => navigation.navigate('ForgotPassword')} accessibilityRole="button">
+                  <Text style={styles.linkText}>Esqueci minha senha</Text>
+                </Pressable>
+              </View>
+              <PrimaryButton label="Entrar" onPress={submit} loading={loading} />
+              <View style={styles.register}>
+                <Text style={styles.subtitle}>Primeira vez por aqui?</Text>
+                <Pressable onPress={() => navigation.navigate('RegisterChoice')} accessibilityRole="button" style={styles.link}>
+                  <Text style={styles.linkText}>Criar conta</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
-        </PaperCard>
-      </View>
-    </ScrapbookScreen>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { justifyContent: 'center', flexGrow: 1, paddingVertical: 32 },
-  layout: { width: '100%', maxWidth: 1000, alignSelf: 'center', gap: 26 },
-  wideLayout: { flexDirection: 'row', alignItems: 'center', gap: 48 },
-  intro: { flex: 1, gap: 13 },
-  title: { color: colors.ink, fontFamily: typography.editorial, fontWeight: '900', fontSize: 44, lineHeight: 47, letterSpacing: -1.8 },
-  subtitle: { color: colors.inkSoft, fontSize: 15, lineHeight: 22 },
-  card: { flex: 1, gap: 13, borderRadius: 26, padding: 23 },
-  cardHeader: { gap: 4, marginBottom: 6 },
-  cardTitle: { color: colors.ink, fontFamily: typography.editorial, fontSize: 28, fontWeight: '800' },
-  register: { borderTopWidth: 1, borderColor: colors.line, paddingTop: 15, marginTop: 3, gap: 8 },
-  registerText: { color: colors.inkSoft, fontSize: 14, textAlign: 'center' },
-  passwordToggle: { alignSelf: 'flex-end', justifyContent: 'center', minHeight: 44, paddingHorizontal: 10, marginTop: -8, marginBottom: -6 },
+  screen: { flex: 1, backgroundColor: colors.ink },
+  keyboard: { flex: 1, backgroundColor: colors.ink },
+  content: { flexGrow: 1 },
+  hero: { overflow: 'hidden', paddingHorizontal: 24, paddingTop: 22, paddingBottom: 42 },
+  heroRow: { width: '100%', maxWidth: 480, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 14 },
+  heroBrand: { flexShrink: 1, gap: 8 },
+  descriptor: { color: '#B8E1D2', fontSize: 14 },
+  orbit: { position: 'absolute', right: -60, top: -130, width: 310, height: 310, borderWidth: 24, borderColor: '#274654', borderRadius: 155 },
+  sheet: { flexGrow: 1, backgroundColor: colors.paperLight, borderTopLeftRadius: 34, marginTop: -20 },
+  form: { width: '100%', maxWidth: 528, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 27, paddingBottom: 30, gap: 14 },
+  formHeading: { gap: 5, marginBottom: 6 },
+  title: { color: colors.ink, fontSize: 33, fontWeight: '800', letterSpacing: -1.2 },
+  subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 21 },
+  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, marginTop: -9 },
+  link: { minHeight: 44, justifyContent: 'center' },
+  linkText: { color: colors.mossDark, fontSize: 14, fontWeight: '700' },
+  register: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 9, marginTop: 4 },
+  contrast: { backgroundColor: '#FFFFFF' },
+  contrastText: { color: '#111111' },
 });

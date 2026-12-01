@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { AccessibleText as Text } from './AccessibleText';
 import { useAccessibility } from '../contexts/AccessibilityContext';
-import { colors, typography } from '../theme/palette';
 
 const neutral = { x: 0, y: 0 };
 const outline = '#30204D';
@@ -43,16 +41,7 @@ export function TravelPostcard() {
   if (highContrast) return null;
 
   return (
-    <View style={styles.postcard}>
-      <View style={styles.route} pointerEvents="none" aria-hidden>
-        <Svg width="100%" height="100%" viewBox="0 0 420 240" preserveAspectRatio="none">
-          <Path d="M-10 203C47 136 82 244 140 178S186 50 265 92s93-44 160-68" fill="none" stroke="#7155A5" strokeWidth={2} strokeDasharray="5 8" />
-          <Path d="m354 46 24-13-9 24-4-8z" fill="#FFF9E7" stroke={outline} strokeWidth={2} strokeLinejoin="round" />
-          <Path d="m365 49 13-16" stroke={outline} strokeWidth={2} />
-          <Path d="m54 89 6 12 12 6-12 5-6 12-6-12-12-5 12-6zM364 151l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#FFF0A8" stroke={outline} strokeWidth={2} strokeLinejoin="round" />
-        </Svg>
-      </View>
-      <View style={styles.tape} pointerEvents="none" aria-hidden />
+    <View style={styles.badge}>
       <Pressable
         nativeID={mascotId}
         accessibilityRole="button"
@@ -88,16 +77,12 @@ export function TravelPostcard() {
           )}
         </Svg>
       </Pressable>
-      <Text style={styles.caption}>{sunglasses ? 'Modo férias ativado!' : 'Oi, eu sou a Malu!'}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  postcard: { minHeight: 218, marginTop: 12, paddingVertical: 10, backgroundColor: '#DBC8FA', borderColor: colors.ink, borderWidth: 2, borderRadius: 25, justifyContent: 'center', alignItems: 'center' },
-  route: { ...StyleSheet.absoluteFill, overflow: 'hidden', borderRadius: 23 },
-  tape: { position: 'absolute', width: 76, height: 21, backgroundColor: '#A9EBCF', borderRadius: 3, left: 26, top: -10, transform: [{ rotate: '-9deg' }] },
-  mascot: { width: 220, maxWidth: '90%', height: 160, borderRadius: 24, transform: [{ rotate: '-5deg' }] },
+  badge: { alignSelf: 'center', backgroundColor: '#D3E8DD', borderRadius: 18 },
+  mascot: { width: 88, height: 66, justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.95 }] },
-  caption: { color: colors.ink, backgroundColor: '#FFF9E7', borderColor: colors.ink, borderWidth: 1, paddingHorizontal: 13, paddingVertical: 5, borderRadius: 12, fontFamily: typography.editorial, fontSize: 15, fontWeight: '700', transform: [{ rotate: '3deg' }] },
 });
