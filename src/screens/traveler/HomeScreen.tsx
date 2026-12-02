@@ -42,7 +42,7 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
   const { account } = useAuth();
   const { memories, loading: memoriesLoading, error: memoriesError } = useFeedMemories();
   const { places, loading: placesLoading, error: placesError } = useApprovedPlaces();
-  const { suggestedProfiles, loading: profilesLoading, error: profilesError } = useFollowingProfiles(account?.uid);
+  const { profiles, suggestedProfiles, loading: profilesLoading, error: profilesError } = useFollowingProfiles(account?.uid);
   const [followingId, setFollowingId] = useState<string | null>(null);
   const [followedIds, setFollowedIds] = useState<string[]>([]);
   const firstName = account?.name.split(' ')[0] ?? 'viajante';
@@ -113,7 +113,7 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
           ) : memories.length ? memories.slice(0, 12).map((memory) => (
             <Pressable key={memory.id} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} style={({ pressed }) => [styles.postCard, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Abrir memória ${memory.title}`}>
               <View style={styles.postAuthor}>
-                <Avatar uri={memory.authorPhotoUrl} name={memory.authorName} size={40} />
+                <Avatar uri={profiles.find((profile) => profile.uid === memory.userId)?.photoUrl ?? memory.authorPhotoUrl} name={memory.authorName} size={40} />
                 <View style={styles.postAuthorCopy}>
                   <Text style={styles.authorName} numberOfLines={1}>{memory.authorName}</Text>
                   <Text style={styles.authorMeta} numberOfLines={1}>@{memory.authorUsername} · {formatDate(memory.travelDate)}</Text>

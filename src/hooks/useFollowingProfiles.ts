@@ -24,6 +24,7 @@ export function useFollowingProfiles(userId?: string) {
     [followingIds, profiles, userId],
   );
   return {
+    profiles,
     following,
     followingCount: followingIds.length,
     suggestedProfiles,

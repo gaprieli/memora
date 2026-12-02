@@ -4,6 +4,7 @@ import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation, type NavigationProp, type ParamListBase } from '@react-navigation/native';
 import { EmptyScrapbook, JournalHeader, LoadingScrapbook, PaperCard, ScrapbookScreen } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePublicProfiles } from '../../hooks/usePublicProfiles';
 import { deleteNotification, markNotificationRead, subscribeNotifications } from '../../services/socialService';
 import { colors, spacing } from '../../theme/palette';
 import type { AppNotification } from '../../types';
@@ -11,6 +12,7 @@ import { friendlyFirebaseError } from '../../utils/firebaseErrors';
 
 export function NotificationsScreen() {
   const { account } = useAuth();
+  const { profiles } = usePublicProfiles();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,10 +50,12 @@ export function NotificationsScreen() {
       <JournalHeader eyebrow="Sua comunidade" title="Atividade" subtitle="Acompanhe curtidas, comentários e novos seguidores." />
       {loading ? <LoadingScrapbook label="Buscando novidades..." /> : error ? (
         <EmptyScrapbook title="Não foi possível carregar" message={error} />
-      ) : items.length ? items.map((item) => (
+      ) : items.length ? items.map((item) => {
+        const actorPhotoUrl = profiles.find((profile) => profile.uid === item.actorId)?.photoUrl ?? item.actorPhotoUrl;
+        return (
         <Pressable key={item.id} onPress={() => openContent(item)} onLongPress={() => askDelete(item)} delayLongPress={500} accessibilityRole="button" accessibilityHint="Toque para abrir; pressione e segure para apagar.">
           <PaperCard style={[styles.item, !item.read && styles.unread]}>
-            <Image source={item.actorPhotoUrl ? { uri: item.actorPhotoUrl } : require('../../../assets/icon.png')} style={styles.avatar} />
+            <Image source={actorPhotoUrl ? { uri: actorPhotoUrl } : require('../../../assets/icon.png')} style={styles.avatar} />
             <View style={styles.body}>
               <Text style={styles.message}><Text style={styles.username}>@{item.actorUsername}</Text> {item.message}</Text>
               <Text style={styles.helper}>Toque para ver mais detalhes</Text>
@@ -59,7 +63,8 @@ export function NotificationsScreen() {
             {!item.read ? <View style={styles.unreadDot} accessibilityLabel="Não lida" /> : null}
           </PaperCard>
         </Pressable>
-      )) : (
+      );
+      }) : (
         <EmptyScrapbook title="Você está em dia!" message="Quando alguém interagir com suas histórias, as novidades aparecem aqui." />
       )}
     </ScrapbookScreen>

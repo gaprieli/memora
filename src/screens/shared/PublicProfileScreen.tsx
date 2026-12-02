@@ -7,27 +7,33 @@ import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ScrapbookScree
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileConnections } from '../../hooks/useProfileConnections';
 import { useUserMemories } from '../../hooks/useUserMemories';
-import { getPublicProfile } from '../../services/userService';
+import { subscribePublicProfile } from '../../services/userService';
 import { subscribeFollowers, toggleFollow } from '../../services/socialService';
 import { colors, spacing, typography } from '../../theme/palette';
 import type { PublicProfile } from '../../types';
 import { formatDate } from '../../utils/format';
+import { friendlyFirebaseError } from '../../utils/firebaseErrors';
 import { normalizeSearchText } from '../../utils/search';
 
 type ProfileRoute = RouteProp<{ PublicProfile: { userId: string } }, 'PublicProfile'>;
 
 export function PublicProfileScreen() {
   const { params } = useRoute<ProfileRoute>(); const navigation = useNavigation<NavigationProp<ParamListBase>>(); const { account } = useAuth();
-  const [profile, setProfile] = useState<PublicProfile | null>(null); const [loading, setLoading] = useState(true); const [search, setSearch] = useState('');
+  const [profile, setProfile] = useState<PublicProfile | null>(null); const [loading, setLoading] = useState(true); const [profileError, setProfileError] = useState<string | null>(null); const [search, setSearch] = useState('');
   const [following, setFollowing] = useState(false); const [followsMe, setFollowsMe] = useState(false); const [followLoading, setFollowLoading] = useState(false); const [connections, setConnections] = useState<'followers' | 'following' | null>(null);
   const { memories, loading: memoriesLoading, error: memoriesError } = useUserMemories(params.userId, account?.uid); const { followers, following: followingProfiles, followerCount, followingCount } = useProfileConnections(params.userId);
   const filtered = useMemo(() => { const term = normalizeSearchText(search); return memories.filter((memory) => !term || normalizeSearchText(`${memory.title} ${memory.travelDate} ${formatDate(memory.travelDate)}`).includes(term)); }, [memories, search]);
-  useEffect(() => { getPublicProfile(params.userId).then(setProfile).finally(() => setLoading(false)); }, [params.userId]);
+  useEffect(() => {
+    setProfile(null);
+    setProfileError(null);
+    setLoading(true);
+    return subscribePublicProfile(params.userId, (next) => { setProfile(next); setLoading(false); }, (error) => { setProfileError(friendlyFirebaseError(error)); setLoading(false); });
+  }, [params.userId]);
   useEffect(() => subscribeFollowers(params.userId, account?.uid, (_count, value) => setFollowing(value), () => undefined), [params.userId, account?.uid]);
   useEffect(() => account ? subscribeFollowers(account.uid, params.userId, (_count, value) => setFollowsMe(value), () => undefined) : undefined, [params.userId, account?.uid]);
   const changeFollow = async () => { if (!account || account.uid === params.userId) return; setFollowLoading(true); try { await toggleFollow(params.userId, account, following); } catch { Alert.alert('Não foi possível atualizar', 'Tente novamente em alguns instantes.'); } finally { setFollowLoading(false); } };
   if (loading) return <ScrapbookScreen><LoadingScrapbook /></ScrapbookScreen>;
-  if (!profile) return <ScrapbookScreen><EmptyScrapbook title="Perfil não encontrado" message="Esta conta não está disponível." /></ScrapbookScreen>;
+  if (!profile) return <ScrapbookScreen><EmptyScrapbook title={profileError ? 'Não foi possível carregar' : 'Perfil não encontrado'} message={profileError ?? 'Esta conta não está disponível.'} /></ScrapbookScreen>;
   const shownConnections = connections === 'followers' ? followers : followingProfiles;
   return <ScrapbookScreen normalScroll>
     <View style={styles.topBar}><View><Text style={styles.profileLabel}>PERFIL</Text><Text style={styles.username}>@{profile.username}</Text></View></View>

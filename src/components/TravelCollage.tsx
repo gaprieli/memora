@@ -48,7 +48,6 @@ export function TravelCollage() {
           <View style={styles.cloud} />
           <View style={styles.hillBack} />
           <View style={styles.hillFront} />
-          <View style={styles.road} />
         </View>
       </View>
       <View style={styles.tape} pointerEvents="none" aria-hidden />
@@ -89,7 +88,6 @@ const styles = StyleSheet.create({
   sun: { position: 'absolute', width: 42, height: 42, borderRadius: 21, right: 20, top: 9, backgroundColor: colors.mustard },
   hillBack: { position: 'absolute', backgroundColor: '#7A58B3', width: '79%', height: 88, top: 42, left: '-26%', borderTopRightRadius: 90, transform: [{ rotate: '13deg' }] },
   hillFront: { position: 'absolute', backgroundColor: '#557838', width: '104%', height: 75, top: 53, right: '-33%', borderTopLeftRadius: 90, transform: [{ rotate: '-10deg' }] },
-  road: { position: 'absolute', width: '60%', height: 55, left: '15%', top: 70, borderTopWidth: 3, borderColor: '#E1EFAC', borderRadius: 35, borderStyle: 'dashed', transform: [{ rotate: '-14deg' }] },
   tape: { position: 'absolute', top: 10, left: '28%', width: 66, height: 19, backgroundColor: '#F3D884', opacity: 0.93, transform: [{ rotate: '7deg' }] },
   route: { position: 'absolute', left: '2%', right: '1%', top: 50, bottom: 31, borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#BE9CE8', borderStyle: 'dashed', borderRadius: 62, transform: [{ rotate: '-16deg' }] },
   cloud: { position: 'absolute', width: 45, height: 10, borderRadius: 10, backgroundColor: '#EAD8FF', left: 18, top: 22 },

@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 21 },
   passwordRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   passwordField: { flex: 1 },
-  links: { alignItems: 'flex-end', marginTop: -10, marginBottom: -6 },
+  links: { alignItems: 'flex-start', marginTop: -10, marginBottom: -6 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.mossDark, fontSize: 14, fontWeight: '700' },
   register: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 9, marginTop: 4 },

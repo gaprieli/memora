@@ -80,6 +80,16 @@ export async function getPublicProfile(uid: string) {
   return snapshot.exists() ? snapshot.data() as import('../types').PublicProfile : null;
 }
 
+export function subscribePublicProfile(
+  uid: string,
+  onData: (profile: import('../types').PublicProfile | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(doc(db, 'publicProfiles', uid), (snapshot) => {
+    onData(snapshot.exists() ? snapshot.data() as import('../types').PublicProfile : null);
+  }, onError);
+}
+
 export function subscribePublicProfiles(
   onData: (profiles: import('../types').PublicProfile[]) => void,
   onError: (error: Error) => void,

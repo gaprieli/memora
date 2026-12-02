@@ -51,12 +51,17 @@ export function TravelStamp({ label, color = colors.wine }: { label: string; col
   return <View style={[styles.travelStamp, { borderColor: color }]}><Text style={[styles.travelStampText, { color }]}>{label}</Text></View>;
 }
 
-export function JournalHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
+export function JournalHeader({ eyebrow, title, subtitle, onSubtitlePress, children }: { eyebrow?: string; title: string; subtitle?: string; onSubtitlePress?: () => void; children?: React.ReactNode }) {
   return (
     <View style={styles.header}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
-      {subtitle ? <Text style={styles.headerSubtitle}>{subtitle}</Text> : null}
+      {subtitle ? (
+        onSubtitlePress
+          ? <Pressable onPress={onSubtitlePress} accessibilityRole="link" accessibilityHint="Abrir detalhes do lugar"><Text style={[styles.headerSubtitle, styles.headerSubtitleLink]}>{subtitle}</Text></Pressable>
+          : <Text style={styles.headerSubtitle}>{subtitle}</Text>
+      ) : null}
+      {children}
     </View>
   );
 }
@@ -267,6 +272,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.terracotta, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1.8 },
   headerTitle: { color: colors.ink, fontSize: 32, lineHeight: 38, fontWeight: '700', fontFamily: typography.editorial },
   headerSubtitle: { color: colors.inkSoft, fontSize: 15, lineHeight: 22, maxWidth: 520 },
+  headerSubtitleLink: { color: colors.mossDark, textDecorationLine: 'underline' },
   dottedLine: { borderBottomWidth: 1, borderColor: colors.line, marginTop: spacing.sm },
   polaroid: { backgroundColor: colors.white, padding: 8, paddingBottom: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 16 },
   polaroidImage: { width: '100%', height: 150, backgroundColor: colors.paperDark, borderRadius: 11 },

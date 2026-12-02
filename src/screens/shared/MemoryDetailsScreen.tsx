@@ -5,6 +5,7 @@ import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindow
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
 import { ConfirmationModal, EmptyScrapbook, JournalHeader, LoadingScrapbook, MemoryCover, PaperCard, PostageStamp, PrimaryButton, ScrapbookScreen, SecondaryButton, StarRating, TravelStamp } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePublicProfiles } from '../../hooks/usePublicProfiles';
 import { getMemory, removeMemory, reportMemory } from '../../services/memoryService';
 import { colors, spacing } from '../../theme/palette';
 import type { Comment, Memory } from '../../types';
@@ -14,19 +15,20 @@ import { createComment, subscribeCommentLikes, subscribeComments, subscribeLikes
 
 type MemoryRoute = RouteProp<{ MemoryDetails: { memoryId: string } }, 'MemoryDetails'>;
 
-function CommentRow({ comment, viewerId, reply, openProfile, nested = false }: { comment: Comment; viewerId?: string; reply: (comment: Comment) => void; openProfile: (userId: string) => void; nested?: boolean }) {
+function CommentRow({ comment, photoUrl, viewerId, reply, openProfile, nested = false }: { comment: Comment; photoUrl?: string; viewerId?: string; reply: (comment: Comment) => void; openProfile: (userId: string) => void; nested?: boolean }) {
   const [likes, setLikes] = useState(0); const [liked, setLiked] = useState(false);
   useEffect(() => subscribeCommentLikes(comment.id, viewerId, (count, value) => { setLikes(count); setLiked(value); }), [comment.id, viewerId]);
   const changeLike = () => {
     if (!viewerId) return;
     toggleCommentLike(comment.id, viewerId, liked).catch(() => undefined);
   };
-  return <View style={[styles.comment, nested && styles.replyComment]}><Image source={comment.authorPhotoUrl ? { uri: comment.authorPhotoUrl } : require('../../../assets/icon.png')} style={styles.commentAvatar} /><View style={styles.commentContent}><Pressable onPress={() => openProfile(comment.authorId)} hitSlop={8}><Text style={styles.commentUsername}>@{comment.authorUsername}</Text></Pressable><Text style={styles.commentText}>{comment.text}</Text><View style={styles.commentActions}><Pressable onPress={changeLike}><Text style={[styles.commentAction, liked && styles.commentLiked]}>{liked ? '♥' : '♡'} {likes || ''}</Text></Pressable><Pressable onPress={() => reply(comment)}><Text style={styles.commentAction}>Responder</Text></Pressable></View></View></View>;
+  return <View style={[styles.comment, nested && styles.replyComment]}><Image source={(photoUrl ?? comment.authorPhotoUrl) ? { uri: photoUrl ?? comment.authorPhotoUrl } : require('../../../assets/icon.png')} style={styles.commentAvatar} /><View style={styles.commentContent}><Pressable onPress={() => openProfile(comment.authorId)} hitSlop={8}><Text style={styles.commentUsername}>@{comment.authorUsername}</Text></Pressable><Text style={styles.commentText}>{comment.text}</Text><View style={styles.commentActions}><Pressable onPress={changeLike}><Text style={[styles.commentAction, liked && styles.commentLiked]}>{liked ? '♥' : '♡'} {likes || ''}</Text></Pressable><Pressable onPress={() => reply(comment)}><Text style={styles.commentAction}>Responder</Text></Pressable></View></View></View>;
 }
 
 export function MemoryDetailsScreen() {
   const { params } = useRoute<MemoryRoute>(); const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { account } = useAuth(); const [memory, setMemory] = useState<Memory | null>(null);
+  const { profiles } = usePublicProfiles();
   const [loading, setLoading] = useState(true); const [confirmDelete, setConfirmDelete] = useState(false);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const photoViewer = useRef<ScrollViewInstance>(null);
@@ -49,11 +51,13 @@ export function MemoryDetailsScreen() {
   const sendComment = async () => { if (!account || !commentText.trim() || commenting) return; setCommenting(true); try { await createComment(memory, account, commentText, replyingTo?.id ?? null); setCommentText(''); setReplyingTo(null); } catch (error) { Alert.alert('Comentário', friendlyFirebaseError(error)); } finally { setCommenting(false); } };
   const sendReport = async () => { if (!account || reporting) return; setReporting(true); try { await reportMemory(memory.id, account.uid, 'Conteúdo inadequado'); Alert.alert('Denúncia recebida', 'Sua denúncia foi registrada.'); } catch (error) { Alert.alert('Denúncia', friendlyFirebaseError(error)); } finally { setReporting(false); } };
   const changeLike = async () => { if (!account || liking) return; setLiking(true); try { await toggleLike(memory, account, liked); } catch (error) { Alert.alert('Curtida', friendlyFirebaseError(error)); } finally { setLiking(false); } };
+  const authorPhotoUrl = profiles.find((profile) => profile.uid === memory.userId)?.photoUrl ?? memory.authorPhotoUrl;
+  const openPlace = memory.placeId.startsWith('manual-') ? undefined : () => navigation.navigate('PlaceDetails', { placeId: memory.placeId });
   return (
     <ScrapbookScreen>
-      <JournalHeader eyebrow={formatDate(memory.travelDate)} title={memory.title} subtitle={memory.placeName} />
+      <JournalHeader eyebrow={formatDate(memory.travelDate)} title={memory.title} subtitle={memory.placeName} onSubtitlePress={openPlace} />
       <PaperCard style={styles.memoryBlock}>
-      <Pressable onPress={() => navigation.navigate('PublicProfile', { userId: memory.userId })} style={styles.author}><Image source={memory.authorPhotoUrl ? { uri: memory.authorPhotoUrl } : require('../../../assets/icon.png')} style={styles.avatar} /><Text style={styles.authorUsername}>@{memory.authorUsername || memory.authorName}</Text></Pressable>
+      <Pressable onPress={() => navigation.navigate('PublicProfile', { userId: memory.userId })} style={styles.author}><Image source={authorPhotoUrl ? { uri: authorPhotoUrl } : require('../../../assets/icon.png')} style={styles.avatar} /><Text style={styles.authorUsername}>@{memory.authorUsername || memory.authorName}</Text></Pressable>
       <View style={styles.coverPreview}><MemoryCover memory={memory} /></View>
       <View style={styles.badges}><PostageStamp label={memory.mood || 'Memória'} /><TravelStamp label={memory.weather || 'Clima não informado'} /></View>
       <StarRating value={memory.rating} readonly />
@@ -65,7 +69,7 @@ export function MemoryDetailsScreen() {
       </View>
       {memory.learnings ? <View style={styles.contentSection}><Text style={styles.sectionTitle}>O que ficou comigo</Text><Text style={styles.story}>{memory.learnings}</Text></View> : null}
       </PaperCard>
-      <View style={styles.commentsSection}><Text style={styles.commentsTitle}>Comentários · {comments.length}</Text>{replyingTo ? <View style={styles.replyingBanner}><Text style={styles.replyingText}>Respondendo a @{replyingTo.authorUsername}</Text><Pressable onPress={() => setReplyingTo(null)}><Text style={styles.cancelReply}>Cancelar</Text></Pressable></View> : null}<View style={styles.commentForm}>{account ? <Image source={account.photoUrl ? { uri: account.photoUrl } : require('../../../assets/icon.png')} style={styles.commentAvatar} /> : null}<View style={styles.commentComposer}><AccessibleTextInput value={commentText} onChangeText={setCommentText} placeholder={replyingTo ? `Responder a @${replyingTo.authorUsername}...` : 'Escreva um comentário...'} placeholderTextColor={colors.inkSoft} multiline style={styles.commentInput} /><Pressable onPress={sendComment} disabled={!commentText.trim() || commenting} style={[styles.sendButton, (!commentText.trim() || commenting) && styles.sendDisabled]}><Text style={styles.sendText}>{commenting ? '...' : 'Enviar'}</Text></Pressable></View></View>{comments.filter((item) => !item.parentCommentId).map((comment) => <View key={comment.id}><CommentRow comment={comment} viewerId={account?.uid} reply={setReplyingTo} openProfile={(userId) => navigation.navigate('PublicProfile', { userId })} />{comments.filter((item) => item.parentCommentId === comment.id).map((reply) => <CommentRow key={reply.id} comment={reply} viewerId={account?.uid} reply={() => setReplyingTo(comment)} openProfile={(userId) => navigation.navigate('PublicProfile', { userId })} nested />)}</View>)}</View>
+      <View style={styles.commentsSection}><Text style={styles.commentsTitle}>Comentários · {comments.length}</Text>{replyingTo ? <View style={styles.replyingBanner}><Text style={styles.replyingText}>Respondendo a @{replyingTo.authorUsername}</Text><Pressable onPress={() => setReplyingTo(null)}><Text style={styles.cancelReply}>Cancelar</Text></Pressable></View> : null}<View style={styles.commentForm}>{account ? <Image source={account.photoUrl ? { uri: account.photoUrl } : require('../../../assets/icon.png')} style={styles.commentAvatar} /> : null}<View style={styles.commentComposer}><AccessibleTextInput value={commentText} onChangeText={setCommentText} placeholder={replyingTo ? `Responder a @${replyingTo.authorUsername}...` : 'Escreva um comentário...'} placeholderTextColor={colors.inkSoft} multiline style={styles.commentInput} /><Pressable onPress={sendComment} disabled={!commentText.trim() || commenting} style={[styles.sendButton, (!commentText.trim() || commenting) && styles.sendDisabled]}><Text style={styles.sendText}>{commenting ? '...' : 'Enviar'}</Text></Pressable></View></View>{comments.filter((item) => !item.parentCommentId).map((comment) => <View key={comment.id}><CommentRow comment={comment} photoUrl={profiles.find((profile) => profile.uid === comment.authorId)?.photoUrl} viewerId={account?.uid} reply={setReplyingTo} openProfile={(userId) => navigation.navigate('PublicProfile', { userId })} />{comments.filter((item) => item.parentCommentId === comment.id).map((reply) => <CommentRow key={reply.id} comment={reply} photoUrl={profiles.find((profile) => profile.uid === reply.authorId)?.photoUrl} viewerId={account?.uid} reply={() => setReplyingTo(comment)} openProfile={(userId) => navigation.navigate('PublicProfile', { userId })} nested />)}</View>)}</View>
       {account && !isOwner && account.role === 'user' ? <SecondaryButton label={reporting ? 'Enviando...' : 'Denunciar publicação'} onPress={sendReport} disabled={reporting} /> : null}
       {isOwner ? <View style={styles.actions}><PrimaryButton label="Editar memória" onPress={() => navigation.navigate('EditMemory', { memoryId: memory.id })} /><SecondaryButton label="Excluir memória" onPress={() => setConfirmDelete(true)} /></View> : null}
       <ConfirmationModal visible={confirmDelete} title="Retirar esta memória do álbum?" message="A exclusão é permanente e não poderá ser desfeita." confirmLabel="Excluir" destructive onCancel={() => setConfirmDelete(false)} onConfirm={deleteItem} />
