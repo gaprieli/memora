@@ -132,19 +132,28 @@ export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange 
       <JournalHeader eyebrow={`Etapa ${step} de 2`} title={step === 1 ? (memoryId ? 'Editar memória' : 'Registrar memória') : 'Personalizar caderno'} subtitle={step === 1 ? 'Primeiro, conte os detalhes da lembrança.' : 'Escolha a capa que vai aparecer no seu perfil.'} />
       <View style={styles.form}>
         {step === 1 ? <>
-        <FormField label="Lugar da viagem *" value={placeName} onChangeText={(value) => { setPlaceName(value); setPlaceId(''); markDirty(true); }} placeholder="Digite o nome do lugar" />
-        {placeSuggestions.map((place) => <Pressable key={place.id} onPress={() => { setPlaceId(place.id); setPlaceName(place.name); markDirty(true); }} style={styles.suggestion}><Text style={styles.suggestionText}>{place.name} · {[place.city, place.state, place.country].filter(Boolean).join(' / ')}</Text></Pressable>)}
-        <FormField label="Título da memória *" value={title} onChangeText={change(setTitle)} placeholder="Uma lembrança especial" />
-        <View style={styles.fieldWrap}><Text style={styles.label}>Data da viagem *</Text><Pressable onPress={openDatePicker} style={styles.dateButton} accessibilityRole="button"><Text style={styles.dateButtonText}>{travelDate || 'Selecionar data'}</Text></Pressable><DateTimePickerModal isVisible={datePickerVisible} mode="date" date={pickerDate} maximumDate={new Date()} locale="pt-BR" confirmTextIOS="Confirmar" cancelTextIOS="Cancelar" onConfirm={handleDateChange} onCancel={() => setDatePickerVisible(false)} /></View>
-        <FormField label="Relato da viagem *" value={story} onChangeText={change(setStory)} multiline placeholder="Conte o que aconteceu, o que viu e o que sentiu..." />
-        <View style={styles.fieldWrap}><Text style={styles.label}>Avaliação do lugar *</Text><StarRating value={rating} onChange={(value) => change(setRating)(value)} /></View>
-        <OptionChips label="Como você se sentiu?" options={MOODS} value={mood} onChange={change(setMood)} />
-        <OptionChips label="Como estava o tempo?" options={WEATHER_OPTIONS} value={weather} onChange={change(setWeather)} />
-        <FormField label="Gastos aproximados" value={estimatedCost} onChangeText={change(setEstimatedCost)} keyboardType="decimal-pad" placeholder="0,00" />
-        <FormField label="Aprendizados" value={learnings} onChangeText={change(setLearnings)} multiline placeholder="O que esta viagem deixou com você?" />
-        <Text style={styles.label}>Fotos (até 6)</Text>
-        <ScrollView horizontal contentContainerStyle={styles.photos}>{existingUrls.map((url) => <Pressable key={url} onPress={() => { setExistingUrls((urls) => urls.filter((item) => item !== url)); markDirty(true); }}><Image source={{ uri: url }} style={styles.photo} /><Text style={styles.remove}>remover</Text></Pressable>)}{selectedImages.map((image) => <Pressable key={image.uri} onPress={() => { setSelectedImages((images) => images.filter((item) => item.uri !== image.uri)); markDirty(true); }}><Image source={{ uri: image.uri }} style={styles.photo} /><Text style={styles.remove}>remover</Text></Pressable>)}</ScrollView>
-        <View style={styles.photoActions}><SecondaryButton label="Abrir galeria" onPress={() => choose('gallery')} disabled={selectedImages.length + existingUrls.length >= 6} /><SecondaryButton label="Usar câmera" onPress={() => choose('camera')} disabled={selectedImages.length + existingUrls.length >= 6} /></View>
+        <View style={styles.entryGroup}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>Destino e data</Text>
+          <FormField label="Lugar da viagem *" value={placeName} onChangeText={(value) => { setPlaceName(value); setPlaceId(''); markDirty(true); }} placeholder="Digite o nome do lugar" />
+          {placeSuggestions.map((place) => <Pressable key={place.id} onPress={() => { setPlaceId(place.id); setPlaceName(place.name); markDirty(true); }} style={styles.suggestion}><Text style={styles.suggestionText}>{place.name} · {[place.city, place.state, place.country].filter(Boolean).join(' / ')}</Text></Pressable>)}
+          <FormField label="Título da memória *" value={title} onChangeText={change(setTitle)} placeholder="Uma lembrança especial" />
+          <View style={styles.fieldWrap}><Text style={styles.label}>Data da viagem *</Text><Pressable onPress={openDatePicker} style={styles.dateButton} accessibilityRole="button"><Text style={styles.dateButtonText}>{travelDate || 'Selecionar data'}</Text></Pressable><DateTimePickerModal isVisible={datePickerVisible} mode="date" date={pickerDate} maximumDate={new Date()} locale="pt-BR" confirmTextIOS="Confirmar" cancelTextIOS="Cancelar" onConfirm={handleDateChange} onCancel={() => setDatePickerVisible(false)} /></View>
+        </View>
+        <View style={styles.storyGroup}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>Relato da viagem</Text>
+          <FormField label="Relato da viagem *" value={story} onChangeText={change(setStory)} multiline placeholder="Conte o que aconteceu, o que viu e o que sentiu..." />
+          <View style={styles.fieldWrap}><Text style={styles.label}>Avaliação do lugar *</Text><StarRating value={rating} onChange={(value) => change(setRating)(value)} /></View>
+          <OptionChips label="Como você se sentiu?" options={MOODS} value={mood} onChange={change(setMood)} />
+          <OptionChips label="Como estava o tempo?" options={WEATHER_OPTIONS} value={weather} onChange={change(setWeather)} />
+          <FormField label="Gastos aproximados" value={estimatedCost} onChangeText={change(setEstimatedCost)} keyboardType="decimal-pad" placeholder="0,00" />
+          <FormField label="Aprendizados" value={learnings} onChangeText={change(setLearnings)} multiline placeholder="O que esta viagem deixou com você?" />
+        </View>
+        <View style={styles.entryGroup}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>Álbum de fotos</Text>
+          <Text style={styles.label}>Fotos (até 6)</Text>
+          <ScrollView horizontal contentContainerStyle={styles.photos}>{existingUrls.map((url) => <Pressable key={url} onPress={() => { setExistingUrls((urls) => urls.filter((item) => item !== url)); markDirty(true); }}><Image source={{ uri: url }} style={styles.photo} /><Text style={styles.remove}>remover</Text></Pressable>)}{selectedImages.map((image) => <Pressable key={image.uri} onPress={() => { setSelectedImages((images) => images.filter((item) => item.uri !== image.uri)); markDirty(true); }}><Image source={{ uri: image.uri }} style={styles.photo} /><Text style={styles.remove}>remover</Text></Pressable>)}</ScrollView>
+          <View style={styles.photoActions}><SecondaryButton label="Abrir galeria" onPress={() => choose('gallery')} disabled={selectedImages.length + existingUrls.length >= 6} /><SecondaryButton label="Usar câmera" onPress={() => choose('camera')} disabled={selectedImages.length + existingUrls.length >= 6} /></View>
+        </View>
         <PrimaryButton label="Próximo" onPress={nextStep} />
         </> : <>
           <View style={styles.coverPreviewWrap}>
@@ -176,6 +185,9 @@ export function EditMemoryScreen({ route }: { route: { params: { memoryId: strin
 
 const styles = StyleSheet.create({
   form: { gap: spacing.lg },
+  entryGroup: { gap: spacing.md, padding: 14, borderRadius: 10, backgroundColor: colors.paperLight, borderWidth: 1, borderColor: colors.ink },
+  storyGroup: { gap: spacing.md, padding: 14, borderRadius: 10, backgroundColor: colors.sage, borderWidth: 1, borderColor: colors.ink },
+  groupTitle: { color: colors.ink, fontSize: 19, fontWeight: '800' },
   fieldWrap: { gap: 6 },
   label: { color: colors.ink, fontSize: 14, fontWeight: '700', marginBottom: 6 },
   dateButton: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.white, justifyContent: 'center', paddingHorizontal: 14 },
@@ -188,7 +200,7 @@ const styles = StyleSheet.create({
   photoActions: { gap: spacing.sm },
   savingStep: { color: colors.moss, fontSize: 12, textAlign: 'center' },
   unsaved: { color: colors.terracotta, fontSize: 12, textAlign: 'center' },
-  coverPreviewWrap: { alignItems: 'center', gap: 11, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
+  coverPreviewWrap: { alignItems: 'center', gap: 11, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.lavender },
   coverPreviewBack: { position: 'absolute', top: 21, width: 208, height: 250, borderRadius: 16, opacity: .32, transform: [{ rotate: '3deg' }] },
   coverPreview: { width: 208, height: 250, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(40,40,35,.16)', shadowColor: colors.ink, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 4 },
   previewSpine: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 16, backgroundColor: 'rgba(255,255,255,.2)', borderRightWidth: 1, borderRightColor: 'rgba(40,40,35,.1)' },

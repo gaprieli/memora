@@ -55,7 +55,7 @@ export function JournalHeader({ eyebrow, title, subtitle }: { eyebrow?: string; 
   return (
     <View style={styles.header}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-      <Text style={styles.headerTitle}>{title}</Text>
+      <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
       {subtitle ? <Text style={styles.headerSubtitle}>{subtitle}</Text> : null}
     </View>
   );
@@ -257,13 +257,13 @@ const styles = StyleSheet.create({
   screenContent: { padding: spacing.lg, paddingBottom: 110, gap: spacing.lg },
   paperDots: { position: 'absolute', top: 4, right: 12, opacity: 0.28 },
   paperDotsText: { color: colors.terracotta, fontSize: 22, letterSpacing: 5 },
-  paperCard: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 24, padding: spacing.lg, shadowColor: colors.mossDark, shadowOffset: { width: 2, height: 4 }, shadowOpacity: 0.13, shadowRadius: 8, elevation: 2 },
+  paperCard: { backgroundColor: colors.paperLight, borderColor: colors.ink, borderWidth: 1, borderBottomWidth: 3, borderRightWidth: 2, borderRadius: 13, padding: spacing.lg },
   tape: { position: 'absolute', width: 74, height: 20, top: -10, left: '50%', marginLeft: -37, opacity: 0.62, transform: [{ rotate: '-2deg' }] },
   postage: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.antiqueGold, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 4 },
   postageText: { color: colors.antiqueGold, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   travelStamp: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, transform: [{ rotate: '-1deg' }] },
   travelStampText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
-  header: { gap: spacing.sm, paddingTop: spacing.sm },
+  header: { gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.lavender, borderWidth: 1, borderColor: colors.ink, borderTopLeftRadius: 20, borderBottomRightRadius: 20 },
   eyebrow: { color: colors.terracotta, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1.8 },
   headerTitle: { color: colors.ink, fontSize: 32, lineHeight: 38, fontWeight: '700', fontFamily: typography.editorial },
   headerSubtitle: { color: colors.inkSoft, fontSize: 15, lineHeight: 22, maxWidth: 520 },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   photoPlaceholderText: { color: colors.moss, fontSize: 36 },
   cardPress: { marginBottom: spacing.md },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
-  placeCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 18, overflow: 'hidden' },
+  placeCard: { backgroundColor: colors.sage, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, borderRadius: 10, overflow: 'hidden' },
   placeImage: { width: '100%', height: 170, resizeMode: 'cover' }, placeImageFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paperDark }, placeInfo: { padding: spacing.md, gap: 5 }, placeLocation: { color: colors.mossDark, fontSize: 10, fontWeight: '900', letterSpacing: 0.7, textTransform: 'uppercase' },
   memoryCard: { gap: 11, padding: spacing.md },
   memoryAuthor: { flexDirection: 'row', alignItems: 'center', gap: 9 }, memoryAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.paperDark }, memoryAvatarFallback: { alignItems: 'center', justifyContent: 'center' }, memoryInitials: { color: colors.mossDark, fontWeight: '800', fontSize: 13 }, memoryAuthorText: { flex: 1, gap: 2 }, memoryAuthorName: { color: colors.ink, fontSize: 13, fontWeight: '800' }, memoryMeta: { color: colors.inkSoft, fontSize: 11 }, memoryContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, memoryCopy: { flex: 1, gap: 5 }, memoryCoverThumb: { width: 96, height: 108, flexShrink: 0 }, memoryPlace: { color: colors.mossDark, fontSize: 11, fontWeight: '800', marginTop: 2 }, memoryMood: { color: colors.terracotta, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   cardText: { color: colors.inkSoft, lineHeight: 18, fontSize: 12 },
   cardMeta: { color: colors.inkSoft, fontSize: 12, fontWeight: '600' },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  notebook: { backgroundColor: colors.white, padding: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.line, gap: spacing.md },
+  notebook: { backgroundColor: colors.paperLight, padding: spacing.lg, borderRadius: 12, borderWidth: 1, borderLeftWidth: 5, borderColor: colors.purple, gap: spacing.md },
   notebookTitle: { color: colors.ink, fontSize: 19, fontFamily: typography.editorial, fontWeight: '700' },
   notebookLine: { height: 1, backgroundColor: colors.line },
   stars: { flexDirection: 'row', gap: spacing.sm, minHeight: 44, alignItems: 'center' },
@@ -296,14 +296,14 @@ const styles = StyleSheet.create({
   emptyMessage: { color: colors.inkSoft, lineHeight: 21 },
   loading: { padding: spacing.xl, alignItems: 'center', gap: spacing.md },
   loadingText: { color: colors.inkSoft },
-  primaryButton: { minHeight: 48, borderRadius: 18, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: colors.mossDark, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { color: colors.paperLight, fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
-  secondaryButton: { minHeight: 48, borderRadius: 18, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  primaryButton: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
+  primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
+  secondaryButton: { minHeight: 48, borderRadius: 10, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   secondaryButtonText: { color: colors.mossDark, fontSize: 15, fontWeight: '800' },
   disabled: { opacity: 0.5 },
   fieldWrap: { gap: 7 },
   fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '900', letterSpacing: 0.3 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.white, color: colors.ink, fontSize: 15 },
+  input: { minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 8, borderBottomWidth: 2, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.paperLight, color: colors.ink, fontSize: 15 },
   textArea: { minHeight: 120, textAlignVertical: 'top' },
   inputError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: 12 },

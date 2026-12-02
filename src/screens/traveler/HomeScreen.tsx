@@ -83,6 +83,47 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
         </View>
 
         <View style={styles.section}>
+          <SectionHeading title="Histórias da comunidade" action="Explorar" onAction={() => onTab('Explore')} />
+          {memoriesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : memoriesError ? (
+            <Text style={styles.errorText}>{memoriesError}</Text>
+          ) : memories.length ? memories.slice(0, 12).map((memory) => (
+            <Pressable key={memory.id} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} style={({ pressed }) => [styles.postCard, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Abrir memória ${memory.title}`}>
+              <View style={styles.postAuthor}>
+                <Avatar uri={memory.authorPhotoUrl} name={memory.authorName} size={40} />
+                <View style={styles.postAuthorCopy}>
+                  <Text style={styles.authorName} numberOfLines={1}>{memory.authorName}</Text>
+                  <Text style={styles.authorMeta} numberOfLines={1}>@{memory.authorUsername} · {formatDate(memory.travelDate)}</Text>
+                </View>
+              </View>
+              {memory.photoUrls?.[0] ? (
+                <View style={styles.photoFrame}>
+                  <Image source={{ uri: memory.photoUrls[0] }} style={styles.postPhoto} />
+                  {!highContrast && <View style={styles.photoTape} pointerEvents="none" aria-hidden />}
+                </View>
+              ) : null}
+              <View style={styles.postBody}>
+                <View style={styles.postCopy}>
+                  <Text style={styles.postTitle} numberOfLines={2}>{memory.title}</Text>
+                  <Text style={styles.postStory} numberOfLines={3}>{memory.story}</Text>
+                  <Text style={styles.postLocation} numberOfLines={1}>⌖  {memory.placeName}</Text>
+                </View>
+                {!memory.photoUrls?.[0] && <View style={styles.postCover}><MemoryCover memory={memory} compact /></View>}
+              </View>
+              <View style={styles.postFooter}>
+                <Text style={styles.postMood}>{memory.mood || 'Uma lembrança especial'}</Text>
+                <Text style={styles.postReadMore}>Ver história  →</Text>
+              </View>
+            </Pressable>
+          )) : (
+            <View style={styles.emptyFeed}>
+              <Text style={styles.emptyTitle}>Seu feed começa com uma história.</Text>
+              <Text style={styles.helperText}>Compartilhe uma lembrança ou explore para descobrir viagens da comunidade.</Text>
+              <Pressable onPress={onCreate} style={styles.emptyAction}><Text style={styles.emptyActionText}>Criar memória  ＋</Text></Pressable>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.section}>
           <SectionHeading title="Viajantes para conhecer" />
           {profilesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : profilesError ? (
             <Text style={styles.errorText}>{profilesError}</Text>
@@ -128,40 +169,7 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
           )}
         </View>
 
-        <View style={styles.section}>
-          <SectionHeading title="Histórias da comunidade" action="Explorar" onAction={() => onTab('Explore')} />
-          {memoriesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : memoriesError ? (
-            <Text style={styles.errorText}>{memoriesError}</Text>
-          ) : memories.length ? memories.slice(0, 12).map((memory) => (
-            <Pressable key={memory.id} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} style={({ pressed }) => [styles.postCard, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Abrir memória ${memory.title}`}>
-              <View style={styles.postAuthor}>
-                <Avatar uri={memory.authorPhotoUrl} name={memory.authorName} size={40} />
-                <View style={styles.postAuthorCopy}>
-                  <Text style={styles.authorName} numberOfLines={1}>{memory.authorName}</Text>
-                  <Text style={styles.authorMeta} numberOfLines={1}>@{memory.authorUsername} · {formatDate(memory.travelDate)}</Text>
-                </View>
-              </View>
-              <View style={styles.postBody}>
-                <View style={styles.postCopy}>
-                  <Text style={styles.postTitle} numberOfLines={2}>{memory.title}</Text>
-                  <Text style={styles.postStory} numberOfLines={3}>{memory.story}</Text>
-                  <Text style={styles.postLocation} numberOfLines={1}>⌖  {memory.placeName}</Text>
-                </View>
-                <View style={styles.postCover}><MemoryCover memory={memory} compact /></View>
-              </View>
-              <View style={styles.postFooter}>
-                <Text style={styles.postMood}>{memory.mood || 'Uma lembrança especial'}</Text>
-                <Text style={styles.postReadMore}>Ver história  →</Text>
-              </View>
-            </Pressable>
-          )) : (
-            <View style={styles.emptyFeed}>
-              <Text style={styles.emptyTitle}>Seu feed começa com uma história.</Text>
-              <Text style={styles.helperText}>Compartilhe uma lembrança ou explore para descobrir viagens da comunidade.</Text>
-              <Pressable onPress={onCreate} style={styles.emptyAction}><Text style={styles.emptyActionText}>Criar memória  ＋</Text></Pressable>
-            </View>
-          )}
-        </View>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -171,21 +179,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  greeting: { padding: 20, gap: 16, borderRadius: 18, backgroundColor: colors.ink, borderWidth: 1, borderColor: colors.ink },
+  greeting: { padding: 20, gap: 16, borderRadius: 18, backgroundColor: colors.lavender, borderWidth: 1, borderBottomWidth: 4, borderColor: colors.ink },
   greetingCopy: { gap: 5 },
-  greetingTitle: { color: colors.white, fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },
-  subtitle: { color: colors.sage, fontSize: 14, lineHeight: 20 },
+  greetingTitle: { color: colors.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },
+  subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 20 },
   contrast: { backgroundColor: colors.white, borderColor: '#111111' },
   contrastText: { color: '#111111' },
   avatar: { backgroundColor: colors.paperDark, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   avatarInitials: { color: colors.mossDark, fontWeight: '800', fontSize: 16 },
-  composer: { minHeight: 46, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 11, backgroundColor: '#F6A67D', borderWidth: 1, borderColor: colors.ink },
+  composer: { minHeight: 46, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 11, backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.ink },
   composerText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   composerAddText: { color: colors.ink, fontSize: 20 },
   section: { gap: 12 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { color: colors.ink, fontSize: 19, fontFamily: typography.editorial, fontWeight: '800' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  sectionTitle: { flexShrink: 1, color: colors.ink, fontSize: 24, fontFamily: typography.editorial, fontWeight: '800' },
   sectionAction: { color: colors.mossDark, fontSize: 12, fontWeight: '800' },
   horizontalList: { gap: 10, paddingRight: 18 },
   personCard: { width: 132, minHeight: 151, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -208,14 +216,17 @@ const styles = StyleSheet.create({
   loader: { paddingVertical: 18 },
   helperText: { color: colors.inkSoft, fontSize: 13, lineHeight: 19 },
   errorText: { color: colors.danger, fontSize: 13, lineHeight: 19 },
-  postCard: { padding: 14, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 12 },
+  postCard: { padding: 13, borderRadius: 9, backgroundColor: colors.paperLight, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, gap: 14 },
+  photoFrame: { padding: 6, paddingBottom: 13, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  postPhoto: { width: '100%', aspectRatio: 1.65, backgroundColor: colors.paperDark },
+  photoTape: { position: 'absolute', top: -6, right: 14, width: 54, height: 15, backgroundColor: colors.mustard, transform: [{ rotate: '8deg' }] },
   postAuthor: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   postAuthorCopy: { flex: 1, gap: 2 },
   authorName: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   authorMeta: { color: colors.inkSoft, fontSize: 11 },
   postBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   postCopy: { flex: 1, gap: 5 },
-  postTitle: { color: colors.ink, fontSize: 17, lineHeight: 21, fontWeight: '800', fontFamily: typography.editorial },
+  postTitle: { color: colors.ink, fontSize: 23, lineHeight: 28, fontWeight: '800', fontFamily: typography.editorial },
   postStory: { color: colors.inkSoft, fontSize: 12, lineHeight: 17 },
   postLocation: { color: colors.mossDark, fontSize: 11, fontWeight: '800', marginTop: 2 },
   postCover: { width: 96, height: 108, flexShrink: 0 },

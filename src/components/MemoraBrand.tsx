@@ -22,9 +22,9 @@ export function MemoraBrand({ inverse = false }: { inverse?: boolean }) {
 
 const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  mark: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mossDark },
-  inverseMark: { backgroundColor: '#F6A67D' },
+  mark: { width: 40, height: 40, borderRadius: 10, transform: [{ rotate: '-9deg' }], alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mossDark },
+  inverseMark: { backgroundColor: colors.lime },
   inverseName: { color: colors.white },
   contrast: { backgroundColor: '#000' },
-  name: { color: colors.ink, fontFamily: typography.editorial, fontSize: 25, fontWeight: '900', letterSpacing: -0.9 },
+  name: { color: colors.ink, fontFamily: typography.editorial, fontSize: 31, fontWeight: '900', letterSpacing: -0.9 },
 });

@@ -45,8 +45,8 @@ export function ExploreScreen() {
       <View style={styles.intro}>
         <Text style={styles.title}>Explorar</Text>
         <Text style={styles.subtitle}>Lugares, histórias e pessoas da comunidade.</Text>
+        <FormField label="Buscar na comunidade" value={search} onChangeText={setSearch} placeholder="Lugar, pessoa ou história..." returnKeyType="search" />
       </View>
-      <FormField label="Buscar na comunidade" value={search} onChangeText={setSearch} placeholder="Lugar, pessoa ou história..." returnKeyType="search" />
       {loading ? <LoadingScrapbook label="Reunindo inspirações..." /> : error ? (
         <EmptyScrapbook title="Não foi possível carregar" message={error} />
       ) : !hasResults ? (
@@ -80,8 +80,8 @@ export function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: 5, paddingTop: 4, paddingBottom: 8 },
-  title: { color: colors.ink, fontFamily: typography.editorial, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  intro: { gap: 10, padding: 18, backgroundColor: colors.sage, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, borderRadius: 12 },
+  title: { color: colors.ink, fontFamily: typography.editorial, fontSize: 34, lineHeight: 40, fontWeight: '700' },
   subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 20 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   sectionTitle: { color: colors.ink, fontFamily: typography.editorial, fontSize: 20, fontWeight: '800' },

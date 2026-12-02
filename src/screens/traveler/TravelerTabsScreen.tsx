@@ -18,7 +18,7 @@ const tabs: { key: TravelerTab; label: string }[] = [
   { key: 'Profile', label: 'Perfil' },
 ];
 
-function TabIcon({ name, active }: { name: TravelerTab; active: boolean }) { const stroke = name === 'Create' ? colors.white : active ? colors.mossDark : colors.inkSoft; const common = { stroke, strokeWidth: 2, fill: 'none' as const, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }; return <Svg width={24} height={24} viewBox="0 0 24 24">{name === 'Home' ? <><Path {...common} d="M3 11.5 12 4l9 7.5" /><Path {...common} d="M5.5 10v10h13V10" /></> : name === 'Explore' ? <><Circle {...common} cx="10.5" cy="10.5" r="6.5" /><Path {...common} d="m15.5 15.5 4.5 4.5" /></> : name === 'Create' ? <><Path {...common} d="M12 5v14M5 12h14" /></> : name === 'Notifications' ? <><Path {...common} d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><Path {...common} d="M10 21h4" /></> : <><Circle {...common} cx="12" cy="8" r="4" /><Path {...common} d="M4.5 21c.7-5 3.2-7 7.5-7s6.8 2 7.5 7" /></>}</Svg>; }
+function TabIcon({ name, active }: { name: TravelerTab; active: boolean }) { const stroke = name === 'Create' ? colors.ink : active ? colors.mossDark : colors.inkSoft; const common = { stroke, strokeWidth: 2, fill: 'none' as const, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }; return <Svg width={24} height={24} viewBox="0 0 24 24">{name === 'Home' ? <><Path {...common} d="M3 11.5 12 4l9 7.5" /><Path {...common} d="M5.5 10v10h13V10" /></> : name === 'Explore' ? <><Circle {...common} cx="10.5" cy="10.5" r="6.5" /><Path {...common} d="m15.5 15.5 4.5 4.5" /></> : name === 'Create' ? <><Path {...common} d="M12 5v14M5 12h14" /></> : name === 'Notifications' ? <><Path {...common} d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><Path {...common} d="M10 21h4" /></> : <><Circle {...common} cx="12" cy="8" r="4" /><Path {...common} d="M4.5 21c.7-5 3.2-7 7.5-7s6.8 2 7.5 7" /></>}</Svg>; }
 
 export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?: TravelerTab } } }) {
   const navigation = useNavigation<NativeStackNavigationProp<TravelerStackParamList>>();
@@ -52,12 +52,12 @@ export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?:
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.paper },
   content: { flex: 1 },
-  dock: { backgroundColor: colors.paperLight, borderTopWidth: 1, borderColor: colors.line },
+  dock: { backgroundColor: colors.paperLight, borderTopWidth: 2, borderColor: colors.ink },
   tabBar: { width: '100%', maxWidth: 620, alignSelf: 'center', flexDirection: 'row', paddingHorizontal: spacing.xs, paddingVertical: 5 },
   tab: { flex: 1, minHeight: 57, alignItems: 'center', justifyContent: 'center', gap: 4 },
   icon: { width: 46, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  activeIcon: { backgroundColor: colors.paperDark },
-  createIcon: { backgroundColor: colors.mossDark },
+  activeIcon: { backgroundColor: colors.lavender },
+  createIcon: { backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.ink, borderRadius: 8, transform: [{ rotate: '-6deg' }] },
   label: { color: colors.inkSoft, fontSize: 11, fontWeight: '600', textAlign: 'center' },
   active: { color: colors.mossDark, fontWeight: '800' },
   pressed: { opacity: 0.65 },

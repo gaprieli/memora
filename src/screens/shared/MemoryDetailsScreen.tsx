@@ -115,7 +115,7 @@ export function MemoryDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  memoryBlock: { gap: spacing.lg, padding: spacing.lg, borderRadius: 18 },
+  memoryBlock: { gap: spacing.lg, padding: spacing.lg, borderRadius: 10, borderTopWidth: 8, borderTopColor: colors.purple },
   author: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#DDE5D5' },
   authorUsername: { color: colors.mossDark, fontWeight: '800' },
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   story: { color: colors.ink, lineHeight: 24, fontSize: 15 },
   detail: { color: colors.inkSoft, lineHeight: 22 },
   actions: { gap: spacing.md },
-  commentsSection: { backgroundColor: colors.white, borderRadius: 18, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.line },
+  commentsSection: { backgroundColor: colors.paperLight, borderRadius: 12, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderLeftWidth: 5, borderColor: colors.mossDark },
   commentsTitle: { color: colors.ink, fontSize: 20, fontWeight: '800' },
   replyingBanner: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#E8EDE3', borderRadius: 12, padding: 10 },
   replyingText: { color: colors.mossDark, fontWeight: '700' },
