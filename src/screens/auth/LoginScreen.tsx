@@ -2,6 +2,8 @@ import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { PasswordEye } from '../../components/PasswordEye';
 import { FormField, PrimaryButton } from '../../components';
 import { EmailVerificationRequiredError, login } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,7 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { TravelCollage } from '../../components/TravelCollage';
-import { colors } from '../../theme/palette';
+import { colors, typography } from '../../theme/palette';
 import type { AuthStackParamList } from '../../types';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
 import { isValidEmail } from '../../utils/validation';
@@ -52,17 +54,19 @@ export function LoginScreen({ navigation, route }: Props) {
               {!highContrast && <TravelCollage />}
               <Text style={[styles.descriptor, highContrast && styles.contrastText]}>Seu diário de viagens</Text>
             </View>
-            <View style={[styles.sheet, wide && styles.half, highContrast && styles.contrast]}>
+            <Animated.View entering={FadeInDown.duration(340)} style={[styles.sheet, wide && styles.half, highContrast && styles.contrast]}>
               <View style={styles.form}>
                 <View style={styles.formHeading}>
                   <Text accessibilityRole="header" style={styles.title}>Entre no Memora</Text>
                 </View>
                 <FormField label="E-mail" value={identifier} onChangeText={setIdentifier} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="email@exemplo.com" />
-                <FormField label="Senha" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" />
+                <View style={styles.passwordRow}>
+                  <View style={styles.passwordField}>
+                    <FormField label="Senha" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" />
+                  </View>
+                  <PasswordEye visible={showPassword} onPress={() => setShowPassword((value) => !value)} />
+                </View>
                 <View style={styles.links}>
-                  <Pressable style={styles.link} onPress={() => setShowPassword((value) => !value)} accessibilityRole="button">
-                    <Text style={styles.linkText}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</Text>
-                  </Pressable>
                   <Pressable style={styles.link} onPress={() => navigation.navigate('ForgotPassword')} accessibilityRole="button">
                     <Text style={styles.linkText}>Esqueci minha senha</Text>
                   </Pressable>
@@ -75,7 +79,7 @@ export function LoginScreen({ navigation, route }: Props) {
                   </Pressable>
                 </View>
               </View>
-            </View>
+            </Animated.View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -87,17 +91,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.purple },
   keyboard: { flex: 1, backgroundColor: colors.purple },
   content: { flexGrow: 1, justifyContent: 'center', padding: 18, paddingBottom: 32 },
-  spread: { width: '100%', alignSelf: 'center', maxWidth: 950, gap: 12 },
+  spread: { width: '100%', alignSelf: 'center', maxWidth: 950, gap: 16 },
   spreadWide: { flexDirection: 'row', gap: 20, alignItems: 'center' },
   half: { flex: 1 },
   hero: { gap: 4, paddingVertical: 6, paddingHorizontal: 6 },
   descriptor: { color: colors.white, fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  sheet: { backgroundColor: colors.paperLight, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, borderTopRightRadius: 4 },
+  sheet: { backgroundColor: colors.paperLight, borderWidth: 1, borderBottomWidth: 5, borderRightWidth: 3, borderColor: colors.ink, borderRadius: 25 },
   form: { width: '100%', padding: 18, gap: 12 },
   formHeading: { paddingBottom: 11, marginBottom: 2, borderBottomWidth: 1, borderStyle: 'dashed', borderColor: colors.line },
-  title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -1.1 },
+  title: { color: colors.ink, fontFamily: typography.editorial, fontSize: 32, fontWeight: '900', letterSpacing: -1.1 },
   subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 21 },
-  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, marginTop: -9 },
+  passwordRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  passwordField: { flex: 1 },
+  links: { alignItems: 'flex-end', marginTop: -10, marginBottom: -6 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.mossDark, fontSize: 14, fontWeight: '700' },
   register: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 9, marginTop: 4 },

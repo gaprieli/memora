@@ -83,6 +83,30 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
         </View>
 
         <View style={styles.section}>
+          <SectionHeading title="Viajantes para conhecer" />
+          {profilesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : profilesError ? (
+            <Text style={styles.errorText}>{profilesError}</Text>
+          ) : visibleSuggestions.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
+              {visibleSuggestions.map((profile) => (
+                <View key={profile.uid} style={styles.personCard}>
+                  <Pressable onPress={() => navigation.navigate('PublicProfile', { userId: profile.uid })} style={styles.personIdentity} accessibilityRole="button">
+                    <Avatar uri={profile.photoUrl} name={profile.name} size={54} />
+                    <Text style={styles.personName} numberOfLines={1}>{profile.name}</Text>
+                    <Text style={styles.personUsername} numberOfLines={1}>@{profile.username}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => followProfile(profile.uid)} disabled={!account || followingId !== null} style={({ pressed }) => [styles.followButton, pressed && styles.pressed, followingId === profile.uid && styles.followingButton]} accessibilityRole="button" accessibilityLabel={`Seguir ${profile.name}`}>
+                    {followingId === profile.uid ? <ActivityIndicator size="small" color={colors.mossDark} /> : <Text style={styles.followButtonText}>＋ Seguir</Text>}
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.helperText}>Novas pessoas viajantes aparecem aqui para você conhecer.</Text>
+          )}
+        </View>
+
+        <View style={styles.section}>
           <SectionHeading title="Histórias da comunidade" action="Explorar" onAction={() => onTab('Explore')} />
           {memoriesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : memoriesError ? (
             <Text style={styles.errorText}>{memoriesError}</Text>
@@ -124,30 +148,6 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
         </View>
 
         <View style={styles.section}>
-          <SectionHeading title="Viajantes para conhecer" />
-          {profilesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : profilesError ? (
-            <Text style={styles.errorText}>{profilesError}</Text>
-          ) : visibleSuggestions.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
-              {visibleSuggestions.map((profile) => (
-                <View key={profile.uid} style={styles.personCard}>
-                  <Pressable onPress={() => navigation.navigate('PublicProfile', { userId: profile.uid })} style={styles.personIdentity} accessibilityRole="button">
-                    <Avatar uri={profile.photoUrl} name={profile.name} size={54} />
-                    <Text style={styles.personName} numberOfLines={1}>{profile.name}</Text>
-                    <Text style={styles.personUsername} numberOfLines={1}>@{profile.username}</Text>
-                  </Pressable>
-                  <Pressable onPress={() => followProfile(profile.uid)} disabled={!account || followingId !== null} style={({ pressed }) => [styles.followButton, pressed && styles.pressed, followingId === profile.uid && styles.followingButton]} accessibilityRole="button" accessibilityLabel={`Seguir ${profile.name}`}>
-                    {followingId === profile.uid ? <ActivityIndicator size="small" color={colors.mossDark} /> : <Text style={styles.followButtonText}>＋ Seguir</Text>}
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-          ) : (
-            <Text style={styles.helperText}>Novas pessoas viajantes aparecem aqui para você conhecer.</Text>
-          )}
-        </View>
-
-        <View style={styles.section}>
           <SectionHeading title="Ideias para sua próxima viagem" action="Ver todos" onAction={() => onTab('Explore')} />
           {placesLoading ? <ActivityIndicator color={colors.moss} style={styles.loader} /> : placesError ? (
             <Text style={styles.errorText}>{placesError}</Text>
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  greeting: { padding: 20, gap: 16, borderRadius: 18, backgroundColor: colors.lavender, borderWidth: 1, borderBottomWidth: 4, borderColor: colors.ink },
+  greeting: { padding: 20, gap: 16, borderRadius: 26, backgroundColor: colors.lavender, borderWidth: 1, borderBottomWidth: 4, borderColor: colors.ink },
   greetingCopy: { gap: 5 },
   greetingTitle: { color: colors.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },
   subtitle: { color: colors.inkSoft, fontSize: 14, lineHeight: 20 },
@@ -196,14 +196,14 @@ const styles = StyleSheet.create({
   sectionTitle: { flexShrink: 1, color: colors.ink, fontSize: 24, fontFamily: typography.editorial, fontWeight: '800' },
   sectionAction: { color: colors.mossDark, fontSize: 12, fontWeight: '800' },
   horizontalList: { gap: 10, paddingRight: 18 },
-  personCard: { width: 132, minHeight: 151, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  personCard: { width: 132, minHeight: 151, padding: 12, borderRadius: 26, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   personIdentity: { alignItems: 'center', gap: 5 },
   personName: { color: colors.ink, maxWidth: 112, fontSize: 13, fontWeight: '800' },
   personUsername: { color: colors.inkSoft, maxWidth: 112, fontSize: 11 },
   followButton: { width: '100%', minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   followingButton: { opacity: 0.65 },
   followButtonText: { color: colors.mossDark, fontSize: 12, fontWeight: '800' },
-  destinationCard: { width: 218, height: 138, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sage },
+  destinationCard: { width: 218, height: 138, borderRadius: 26, overflow: 'hidden', backgroundColor: colors.sage },
   destinationImage: { width: '100%', height: '100%', position: 'absolute', resizeMode: 'cover' },
   destinationFallback: { alignItems: 'center', justifyContent: 'center' },
   destinationFallbackGreen: { backgroundColor: colors.petrol },
@@ -216,9 +216,9 @@ const styles = StyleSheet.create({
   loader: { paddingVertical: 18 },
   helperText: { color: colors.inkSoft, fontSize: 13, lineHeight: 19 },
   errorText: { color: colors.danger, fontSize: 13, lineHeight: 19 },
-  postCard: { padding: 13, borderRadius: 9, backgroundColor: colors.paperLight, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, gap: 14 },
-  photoFrame: { padding: 6, paddingBottom: 13, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
-  postPhoto: { width: '100%', aspectRatio: 1.65, backgroundColor: colors.paperDark },
+  postCard: { padding: 13, borderRadius: 24, backgroundColor: colors.paperLight, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, gap: 14 },
+  photoFrame: { borderRadius: 17, padding: 6, paddingBottom: 13, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  postPhoto: { borderRadius: 12, width: '100%', aspectRatio: 1.65, backgroundColor: colors.paperDark },
   photoTape: { position: 'absolute', top: -6, right: 14, width: 54, height: 15, backgroundColor: colors.mustard, transform: [{ rotate: '8deg' }] },
   postAuthor: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   postAuthorCopy: { flex: 1, gap: 2 },

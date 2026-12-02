@@ -1,8 +1,9 @@
+import { ProfileIdentityCard } from '../../components/ProfileIdentityCard';
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
-import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ProfilePhoto, ScrapbookScreen } from '../../components';
+import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ScrapbookScreen } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileConnections } from '../../hooks/useProfileConnections';
 import { useUserMemories } from '../../hooks/useUserMemories';
@@ -10,7 +11,7 @@ import { getPublicProfile } from '../../services/userService';
 import { subscribeFollowers, toggleFollow } from '../../services/socialService';
 import { colors, spacing, typography } from '../../theme/palette';
 import type { PublicProfile } from '../../types';
-import { formatDate, initials } from '../../utils/format';
+import { formatDate } from '../../utils/format';
 import { normalizeSearchText } from '../../utils/search';
 
 type ProfileRoute = RouteProp<{ PublicProfile: { userId: string } }, 'PublicProfile'>;
@@ -29,10 +30,19 @@ export function PublicProfileScreen() {
   if (!profile) return <ScrapbookScreen><EmptyScrapbook title="Perfil não encontrado" message="Esta conta não está disponível." /></ScrapbookScreen>;
   const shownConnections = connections === 'followers' ? followers : followingProfiles;
   return <ScrapbookScreen normalScroll>
-    <View style={styles.topBar}><View><Text style={styles.username}>@{profile.username}</Text><Text style={styles.profileLabel}>perfil</Text></View></View>
-    <View style={styles.profileHeader}><ProfilePhoto uri={profile.photoUrl} initials={initials(profile.name)} /><View style={styles.stats}><View style={styles.stat}><Text style={styles.statNumber}>{memories.length}</Text><Text style={styles.statLabel}>memórias</Text></View><Pressable style={styles.stat} onPress={() => setConnections('followers')}><Text style={styles.statNumber}>{followerCount}</Text><Text style={styles.statLabel}>seguidores</Text></Pressable><Pressable style={styles.stat} onPress={() => setConnections('following')}><Text style={styles.statNumber}>{followingCount}</Text><Text style={styles.statLabel}>seguindo</Text></Pressable></View></View>
-    <View style={styles.about}><Text style={styles.name}>{profile.name}</Text><Text style={styles.bio}>{profile.bio || 'Sem bio por enquanto.'}</Text></View>
-    {account && account.uid !== profile.uid ? <Pressable style={[styles.followButton, following && styles.followingButton]} onPress={changeFollow} disabled={followLoading}><Text style={[styles.followText, following && styles.followingText]}>{followLoading ? 'Aguarde...' : following ? 'Seguindo' : followsMe ? 'Seguir de volta' : 'Seguir'}</Text></Pressable> : null}
+    <View style={styles.topBar}><View><Text style={styles.profileLabel}>PERFIL</Text><Text style={styles.username}>@{profile.username}</Text></View></View>
+    <ProfileIdentityCard
+      name={profile.name}
+      bio={profile.bio || 'Sem bio por enquanto.'}
+      photoUrl={profile.photoUrl}
+      memoryCount={memories.length}
+      followerCount={followerCount}
+      followingCount={followingCount}
+      onFollowers={() => setConnections('followers')}
+      onFollowing={() => setConnections('following')}
+    >
+      {account && account.uid !== profile.uid ? <Pressable style={[styles.followButton, following && styles.followingButton]} onPress={changeFollow} disabled={followLoading}><Text style={[styles.followText, following && styles.followingText]}>{followLoading ? 'Aguarde...' : following ? 'Seguindo' : followsMe ? 'Seguir de volta' : 'Seguir'}</Text></Pressable> : null}
+    </ProfileIdentityCard>
     <View style={styles.memoryHeading}><Text style={styles.memoryHeadingTitle}>Memórias</Text><Text style={styles.memoryHeadingCount}>{filtered.length}</Text></View>
     <FormField label="Pesquisar memórias" value={search} onChangeText={setSearch} placeholder="Buscar por título ou data..." />
     {memoriesLoading ? <LoadingScrapbook /> : memoriesError ? <EmptyScrapbook title="Não foi possível carregar" message={memoriesError} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={profile.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : <Text style={styles.empty}>Nenhuma memória publicada ainda.</Text>}
@@ -61,14 +71,6 @@ const styles = StyleSheet.create({
   topBar: { paddingBottom: 4 },
   username: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   profileLabel: { color: colors.mossDark, fontSize: 10, fontWeight: '900', letterSpacing: 1.3, marginBottom: 3 },
-  profileHeader: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 20, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E9E5DC' },
-  stats: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
-  stat: { alignItems: 'center', minWidth: 54 },
-  statNumber: { color: colors.ink, fontSize: 19, fontWeight: '800' },
-  statLabel: { color: colors.inkSoft, fontSize: 10, marginTop: 2 },
-  about: { gap: 4 },
-  name: { color: colors.ink, fontWeight: '800', fontSize: 19 },
-  bio: { color: colors.inkSoft, lineHeight: 20, fontSize: 13 },
   followButton: { minHeight: 44, borderRadius: 13, backgroundColor: colors.mossDark, alignItems: 'center', justifyContent: 'center' },
   followingButton: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#D9E1D2' },
   followText: { color: colors.white, fontWeight: '800' },

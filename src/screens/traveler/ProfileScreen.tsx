@@ -1,15 +1,16 @@
+import { ProfileIdentityCard } from '../../components/ProfileIdentityCard';
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ProfilePhoto, ScrapbookScreen } from '../../components';
+import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ScrapbookScreen } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileConnections } from '../../hooks/useProfileConnections';
 import { useUserMemories } from '../../hooks/useUserMemories';
 import { colors, spacing, typography } from '../../theme/palette';
 import type { TravelerStackParamList } from '../../types';
-import { formatDate, initials } from '../../utils/format';
+import { formatDate } from '../../utils/format';
 import { normalizeSearchText } from '../../utils/search';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -26,16 +27,18 @@ export function ProfileScreen() {
         <View><Text style={styles.profileLabel}>MEU ESPAÇO</Text><Text style={styles.username}>@{account.username}</Text></View>
         <Pressable onPress={() => navigation.navigate('Settings')} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Abrir configurações"><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.49.41L9.18 4.95a7.28 7.28 0 0 0-1.63.94l-2.39-.96a.48.48 0 0 0-.61.22L2.63 8.47a.48.48 0 0 0 .12.64l2.03 1.58a7.49 7.49 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96a7.28 7.28 0 0 0 1.63.94l.36 2.54a.48.48 0 0 0 .49.41h3.84a.48.48 0 0 0 .49-.41l.36-2.54a7.28 7.28 0 0 0 1.63-.94l2.39.96a.48.48 0 0 0 .61-.22l1.92-3.32a.48.48 0 0 0-.12-.64l-2.03-1.58z" fill={colors.mossDark} /><Circle cx="12" cy="12" r="3.5" fill={colors.white} /></Svg></Pressable>
       </View>
-      <View style={styles.profileCard}>
-        <View style={styles.portrait}><ProfilePhoto uri={account.photoUrl} initials={initials(account.name)} /></View>
-        <View style={styles.about}><Text style={styles.name}>{account.name}</Text><Text style={styles.bio}>{account.bio || 'Conte um pouco sobre suas viagens.'}</Text></View>
-        <View style={styles.statsCard}>
-          <View style={styles.memoryStat}><Text style={styles.statNumber}>{memories.length}</Text><Text style={styles.statLabel}>memórias</Text></View>
-          <Pressable style={styles.memoryStat} onPress={() => setConnections('followers')} accessibilityRole="button"><Text style={styles.statNumber}>{followerCount}</Text><Text style={styles.statLabel}>seguidores</Text></Pressable>
-          <Pressable style={styles.memoryStat} onPress={() => setConnections('following')} accessibilityRole="button"><Text style={styles.statNumber}>{followingCount}</Text><Text style={styles.statLabel}>seguindo</Text></Pressable>
-        </View>
+      <ProfileIdentityCard
+        name={account.name}
+        bio={account.bio || 'Conte um pouco sobre suas viagens.'}
+        photoUrl={account.photoUrl}
+        memoryCount={memories.length}
+        followerCount={followerCount}
+        followingCount={followingCount}
+        onFollowers={() => setConnections('followers')}
+        onFollowing={() => setConnections('following')}
+      >
         <Pressable style={styles.editButton} onPress={() => navigation.navigate('EditProfile')}><Text style={styles.editButtonText}>Editar perfil</Text></Pressable>
-      </View>
+      </ProfileIdentityCard>
       <View style={styles.memoryHeading}><Text style={styles.memoryHeadingTitle}>Minhas memórias</Text><Text style={styles.memoryHeadingCount}>{filtered.length}</Text></View>
       <FormField label="Pesquisar memórias" value={search} onChangeText={setSearch} placeholder="Buscar por título ou data..." />
       {loading ? <LoadingScrapbook /> : error ? <EmptyScrapbook title="Não foi possível carregar" message={error} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={account.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : <EmptyScrapbook title="Seu álbum ainda está vazio" message="Compartilhe uma viagem para começar sua coleção." actionLabel="Criar memória" onAction={() => navigation.navigate('CreateMemory')} />}
@@ -65,15 +68,6 @@ const styles = StyleSheet.create({
   username: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   profileLabel: { color: colors.mossDark, fontSize: 10, fontWeight: '900', letterSpacing: 1.3, marginBottom: 3 },
   iconButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E9E5DC' },
-  profileCard: { alignItems: 'stretch', gap: 12, padding: 18, borderRadius: 12, backgroundColor: colors.lavender, borderWidth: 1, borderColor: colors.ink, borderBottomWidth: 3 },
-  portrait: { alignSelf: 'center', backgroundColor: colors.paperLight, padding: 7, borderRadius: 15, transform: [{ rotate: '-5deg' }] },
-  about: { alignItems: 'center', gap: 4 },
-  name: { color: colors.ink, fontWeight: '800', fontSize: 24 },
-  bio: { color: colors.inkSoft, lineHeight: 19, fontSize: 13 },
-  statsCard: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', padding: 10, borderRadius: 8, backgroundColor: colors.paperLight },
-  memoryStat: { alignItems: 'center', minWidth: 72 },
-  statNumber: { color: colors.ink, fontSize: 20, fontWeight: '800' },
-  statLabel: { color: colors.inkSoft, fontSize: 11, marginTop: 2 },
   editButton: { minHeight: 44, borderRadius: 13, backgroundColor: colors.mossDark, alignItems: 'center', justifyContent: 'center' },
   editButtonText: { color: colors.white, fontWeight: '800' },
   memoryHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
