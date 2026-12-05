@@ -2,7 +2,7 @@ import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
+import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PasswordEye, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
 import { isEmailAvailable, registerTraveler } from '../../services/authService';
 import { selectImages, uploadImage, type SelectedImage } from '../../services/uploadService';
 import { colors } from '../../theme/palette';
@@ -16,7 +16,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'TravelerRegister'>;
 export function TravelerRegisterScreen({ navigation }: Props) {
   const [name, setName] = useState(''); const [email, setEmail] = useState('');
   const [username, setUsername] = useState(''); const [step, setStep] = useState<1 | 2>(1); const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
-  const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState(''); const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState(''); const [showPassword, setShowPassword] = useState(false); const [showConfirm, setShowConfirm] = useState(false);
   const [bio, setBio] = useState(''); const [birthDate, setBirthDate] = useState('');
   const [photo, setPhoto] = useState<SelectedImage | null>(null); const [loading, setLoading] = useState(false);
   const [emailChecking, setEmailChecking] = useState(false); const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null);
@@ -48,8 +48,14 @@ export function TravelerRegisterScreen({ navigation }: Props) {
       <PaperCard style={styles.form}>
         {step === 1 ? <>
         <FormField label="E-mail *" value={email} onChangeText={(value) => { setEmail(value); setEmailAvailable(null); }} autoCapitalize="none" keyboardType="email-address" error={emailAvailable === false ? 'Este e-mail já está sendo usado.' : undefined} />
-        <FormField label="Senha *" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} />
-        <FormField label="Confirmar senha *" value={confirm} onChangeText={setConfirm} secureTextEntry error={confirm && confirm !== password ? 'As senhas não coincidem.' : undefined} />
+        <View style={styles.passwordRow}>
+          <View style={styles.passwordField}><FormField label="Senha *" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} /></View>
+          <View style={styles.passwordEye}><PasswordEye visible={showPassword} onPress={() => setShowPassword((value) => !value)} /></View>
+        </View>
+        <View style={styles.passwordRow}>
+          <View style={styles.passwordField}><FormField label="Confirmar senha *" value={confirm} onChangeText={setConfirm} secureTextEntry={!showConfirm} error={confirm && confirm !== password ? 'As senhas não coincidem.' : undefined} /></View>
+          <View style={styles.passwordEye}><PasswordEye visible={showConfirm} onPress={() => setShowConfirm((value) => !value)} /></View>
+        </View>
         <PrimaryButton label="Continuar" onPress={continueRegistration} loading={emailChecking} disabled={!credentialsValid} />
         <SecondaryButton label="Voltar" onPress={() => navigation.goBack()} />
         </> : <>
@@ -69,6 +75,6 @@ export function TravelerRegisterScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 15 }, photoButton: { alignSelf: 'center', width: 104, height: 104, borderRadius: 52, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.moss, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  form: { gap: 15 }, passwordRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, passwordField: { flex: 1 }, passwordEye: { marginTop: 22 }, photoButton: { alignSelf: 'center', width: 104, height: 104, borderRadius: 52, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.moss, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   photo: { width: '100%', height: '100%' }, photoIcon: { color: colors.moss, fontWeight: '700' },
 });

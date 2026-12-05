@@ -41,6 +41,12 @@ export function subscribeNotifications(recipientId: string, onData: (items: AppN
   }, onError);
 }
 
+export function subscribeUnreadNotifications(recipientId: string, onData: (hasUnread: boolean) => void, onError: (error: Error) => void): Unsubscribe {
+  return onSnapshot(query(collection(db, 'notifications'), where('recipientId', '==', recipientId)), (snapshot) => {
+    onData(snapshot.docs.some((item) => item.data().read !== true));
+  }, onError);
+}
+
 export async function markNotificationRead(id: string): Promise<void> { await updateDoc(doc(db, 'notifications', id), { read: true }); }
 export async function deleteNotification(id: string): Promise<void> { await deleteDoc(doc(db, 'notifications', id)); }
 

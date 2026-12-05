@@ -11,7 +11,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterChoice'>;
 export function RegisterChoiceScreen({ navigation }: Props) {
   return (
     <ScrapbookScreen>
-      <JournalHeader eyebrow="Primeiro carimbo" title="Como você vai usar o Memora?" subtitle="Escolha o tipo de conta. Administradores são definidos somente pelo Firebase." />
+      <JournalHeader eyebrow="Primeiro carimbo" title="Como você vai usar o Memora?" subtitle="Escolha o tipo de conta para começar." />
       <PaperCard style={styles.card}>
         <Text style={styles.icon}>🧳</Text><Text style={styles.title}>Sou viajante</Text>
         <Text style={styles.text}>Quero registrar memórias, fotos, sentimentos e descobertas.</Text>

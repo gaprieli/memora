@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, shadows, spacing, typography } from '../theme/palette';
 import type { Memory, Place } from '../types';
 import { formatDate, initials } from '../utils/format';
+import { normalizeSearchText } from '../utils/search';
 
 interface ScreenProps extends React.PropsWithChildren {
   scroll?: boolean;
@@ -328,13 +329,20 @@ const styles = StyleSheet.create({
   geoField: { minHeight: 52, borderWidth: 1, borderColor: colors.line, borderRadius: 7, padding: 11, backgroundColor: colors.paperLight, gap: 3 }, geoDisabled: { opacity: .45 }, geoLabel: { color: colors.inkSoft, fontSize: 12, fontWeight: '800' }, geoValue: { color: colors.ink, fontSize: 15 }, geoModal: { flex: 1, padding: 18, backgroundColor: colors.paper }, geoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }, geoTitle: { color: colors.ink, fontSize: 20, fontWeight: '800' }, geoClose: { color: colors.mossDark, fontWeight: '800' }, geoSearch: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, marginBottom: 12, color: colors.ink }, geoOption: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 8 }, geoOptionText: { color: colors.ink, fontSize: 15 }, geoError: { color: colors.danger, padding: 12 },
 });
 
+interface GeographicOption { value: string; label: string; }
+
+function countryNameInPortuguese(name: string, iso2: string): string {
+  const localizedName = new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(iso2.toUpperCase());
+  return localizedName && localizedName !== iso2 ? localizedName : name;
+}
+
 // Seletor geográfico em cascata. O catálogo é carregado da API CountriesNow para cobrir países, subdivisões e cidades.
 export function GeographicSelector({ country, state, city, onCountry, onState, onCity }: {
   country: string; state: string; city: string;
   onCountry: (value: string) => void; onState: (value: string) => void; onCity: (value: string) => void;
 }) {
   const [field, setField] = React.useState<'country' | 'state' | 'city' | null>(null);
-  const [options, setOptions] = React.useState<string[]>([]); const [search, setSearch] = React.useState(''); const [busy, setBusy] = React.useState(false); const [error, setError] = React.useState('');
+  const [options, setOptions] = React.useState<GeographicOption[]>([]); const [countryLabels, setCountryLabels] = React.useState<Record<string, string>>({}); const [search, setSearch] = React.useState(''); const [busy, setBusy] = React.useState(false); const [error, setError] = React.useState('');
   const load = async (target: 'country' | 'state' | 'city') => {
     setField(target); setSearch(''); setError(''); setBusy(true); setOptions([]);
     try {
@@ -343,14 +351,36 @@ export function GeographicSelector({ country, state, city, onCountry, onState, o
       else if (target === 'state') response = await fetch('https://countriesnow.space/api/v0.1/countries/states', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ country }) });
       else response = await fetch(state ? 'https://countriesnow.space/api/v0.1/countries/state/cities' : 'https://countriesnow.space/api/v0.1/countries/cities', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state ? { country, state } : { country }) });
       if (!response.ok) throw new Error('Não foi possível carregar as opções. Verifique sua conexão.');
-      const payload = await response.json(); const data = payload.data;
-      const values = target === 'country' ? (data ?? []).map((item: any) => item.country) : target === 'state' ? (data?.states ?? []).map((item: any) => item.name) : (data ?? []);
-      setOptions(values.filter((item: unknown): item is string => typeof item === 'string').sort((a: string, b: string) => a.localeCompare(b)));
-      if (!values.length) setError('Nenhuma opção encontrada para esta seleção.');
+      const payload = await response.json() as { data?: unknown };
+      const data = payload.data;
+      let nextOptions: GeographicOption[] = [];
+      if (target === 'country' && Array.isArray(data)) {
+        nextOptions = data.flatMap((item: unknown) => {
+          if (!item || typeof item !== 'object') return [];
+          const entry = item as Record<string, unknown>;
+          if (typeof entry.country !== 'string' || typeof entry.iso2 !== 'string') return [];
+          return [{ value: entry.country, label: countryNameInPortuguese(entry.country, entry.iso2) }];
+        });
+        setCountryLabels(Object.fromEntries(nextOptions.map(({ value, label }) => [value, label])));
+      } else {
+        const values = target === 'state' && data && typeof data === 'object' && 'states' in data
+          ? data.states
+          : data;
+        const names = Array.isArray(values) ? values.flatMap((item: unknown) => {
+          if (typeof item === 'string') return [item];
+          if (item && typeof item === 'object' && 'name' in item && typeof item.name === 'string') return [item.name];
+          return [];
+        }) : [];
+        nextOptions = names.map((value: string) => ({ value, label: value }));
+      }
+      nextOptions.sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+      setOptions(nextOptions);
+      if (!nextOptions.length) setError('Nenhuma opção encontrada para esta seleção.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Erro ao carregar opções.'); }
     finally { setBusy(false); }
   };
   const choose = (value: string) => { if (field === 'country') { onCountry(value); onState(''); onCity(''); } else if (field === 'state') { onState(value); onCity(''); } else onCity(value); setField(null); };
-  const selected = (label: string, value: string, disabled: boolean, target: 'country' | 'state' | 'city') => <Pressable disabled={disabled} onPress={() => load(target)} accessibilityRole="button" style={[styles.geoField, disabled && styles.geoDisabled]}><Text style={styles.geoLabel}>{label}</Text><Text style={styles.geoValue}>{value || (disabled ? 'Selecione a opção anterior' : 'Selecionar')}</Text></Pressable>;
-  return <View style={{ gap: 10 }}>{selected('País *', country, false, 'country')}{selected('Estado / província *', state, !country, 'state')}{selected('Cidade *', city, !country, 'city')}<Modal visible={Boolean(field)} animationType="slide" onRequestClose={() => setField(null)}><SafeAreaView style={styles.geoModal}><View style={styles.geoHeader}><Text style={styles.geoTitle}>{field === 'country' ? 'Escolha o país' : field === 'state' ? 'Escolha o estado / província' : 'Escolha a cidade'}</Text><Pressable onPress={() => setField(null)}><Text style={styles.geoClose}>Fechar</Text></Pressable></View><AccessibleTextInput value={search} onChangeText={setSearch} placeholder="Buscar..." style={styles.geoSearch} />{busy ? <ActivityIndicator size="large" color={colors.moss} /> : error ? <Text style={styles.geoError}>{error}</Text> : <ScrollView keyboardShouldPersistTaps="handled">{options.filter((item) => item.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map((item) => <Pressable key={item} onPress={() => choose(item)} style={styles.geoOption}><Text style={styles.geoOptionText}>{item}</Text></Pressable>)}</ScrollView>}</SafeAreaView></Modal></View>;
+  const selected = (label: string, value: string, disabled: boolean, target: 'country' | 'state' | 'city') => <Pressable disabled={disabled} onPress={() => load(target)} accessibilityRole="button" style={[styles.geoField, disabled && styles.geoDisabled]}><Text style={styles.geoLabel}>{label}</Text><Text style={styles.geoValue}>{value ? target === 'country' ? countryLabels[value] ?? value : value : disabled ? 'Selecione a opção anterior' : 'Selecionar'}</Text></Pressable>;
+  const searchTerm = normalizeSearchText(search);
+  return <View style={{ gap: 10 }}>{selected('País *', country, false, 'country')}{selected('Estado / província *', state, !country, 'state')}{selected('Cidade *', city, !country, 'city')}<Modal visible={Boolean(field)} animationType="slide" onRequestClose={() => setField(null)}><SafeAreaView style={styles.geoModal}><View style={styles.geoHeader}><Text style={styles.geoTitle}>{field === 'country' ? 'Escolha o país' : field === 'state' ? 'Escolha o estado / província' : 'Escolha a cidade'}</Text><Pressable onPress={() => setField(null)}><Text style={styles.geoClose}>Fechar</Text></Pressable></View><AccessibleTextInput value={search} onChangeText={setSearch} placeholder="Buscar..." style={styles.geoSearch} />{busy ? <ActivityIndicator size="large" color={colors.moss} /> : error ? <Text style={styles.geoError}>{error}</Text> : <ScrollView keyboardShouldPersistTaps="handled">{options.filter((item) => normalizeSearchText(`${item.label} ${item.value}`).includes(searchTerm)).map((item) => <Pressable key={item.value} onPress={() => choose(item.value)} style={styles.geoOption}><Text style={styles.geoOptionText}>{item.label}</Text></Pressable>)}</ScrollView>}</SafeAreaView></Modal></View>;
 }

@@ -36,6 +36,11 @@ export function NotificationsScreen() {
     else navigation.navigate('PublicProfile', { userId: item.actorId });
   };
 
+  const openActorProfile = (item: AppNotification) => {
+    markNotificationRead(item.id).catch((readError) => Alert.alert('Aviso', friendlyFirebaseError(readError)));
+    navigation.navigate('PublicProfile', { userId: item.actorId });
+  };
+
   const askDelete = (item: AppNotification) => Alert.alert(
     'Apagar notificação?',
     'Esta ação não pode ser desfeita.',
@@ -57,7 +62,7 @@ export function NotificationsScreen() {
           <PaperCard style={[styles.item, !item.read && styles.unread]}>
             <Image source={actorPhotoUrl ? { uri: actorPhotoUrl } : require('../../../assets/icon.png')} style={styles.avatar} />
             <View style={styles.body}>
-              <Text style={styles.message}><Text style={styles.username}>@{item.actorUsername}</Text> {item.message}</Text>
+              <Text style={styles.message}><Text accessibilityRole="link" onPress={(event) => { event.stopPropagation(); openActorProfile(item); }} style={styles.username}>@{item.actorUsername}</Text> {item.message}</Text>
               <Text style={styles.helper}>Toque para ver mais detalhes</Text>
             </View>
             {!item.read ? <View style={styles.unreadDot} accessibilityLabel="Não lida" /> : null}

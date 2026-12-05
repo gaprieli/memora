@@ -1,11 +1,14 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../theme/palette';
 import type { TravelerStackParamList, TravelerTab } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { subscribeUnreadNotifications } from '../../services/socialService';
+import { friendlyFirebaseError } from '../../utils/firebaseErrors';
 import { ExploreScreen } from './ExploreScreen';
 import { HomeScreen } from './HomeScreen';
 import { ProfileScreen } from './ProfileScreen';
@@ -22,7 +25,15 @@ function TabIcon({ name, active }: { name: TravelerTab; active: boolean }) { con
 
 export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?: TravelerTab } } }) {
   const navigation = useNavigation<NativeStackNavigationProp<TravelerStackParamList>>();
+  const { account } = useAuth();
   const [active, setActive] = useState<TravelerTab>(route.params?.initialTab ?? 'Home');
+  const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
+  useEffect(() => {
+    if (!account?.uid) return;
+    return subscribeUnreadNotifications(account.uid, setHasUnreadNotifications, (error) => {
+      Alert.alert('Notificações', friendlyFirebaseError(error));
+    });
+  }, [account?.uid]);
   const changeTab = (tab: TravelerTab) => { if (tab === 'Create') { navigation.navigate('CreateMemory'); return; } setActive(tab); };
   const content = active === 'Home' ? <HomeScreen onTab={changeTab} onCreate={() => navigation.navigate('CreateMemory')} /> : active === 'Explore' ? <ExploreScreen /> : active === 'Notifications' ? <NotificationsScreen /> : <ProfileScreen />;
   return (
@@ -40,6 +51,7 @@ export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?:
             >
               <View style={[styles.icon, active === tab.key && styles.activeIcon, tab.key === 'Create' && styles.createIcon]}>
                 <TabIcon name={tab.key} active={active === tab.key} />
+                {tab.key === 'Notifications' && hasUnreadNotifications ? <View style={styles.notificationDot} accessibilityLabel="Notificações não lidas" /> : null}
               </View>
               <Text style={[styles.label, active === tab.key && styles.active]}>{tab.label}</Text>
             </Pressable>
@@ -56,6 +68,7 @@ const styles = StyleSheet.create({
   tabBar: { width: '100%', maxWidth: 620, alignSelf: 'center', flexDirection: 'row', paddingHorizontal: spacing.xs, paddingVertical: 5 },
   tab: { flex: 1, minHeight: 57, alignItems: 'center', justifyContent: 'center', gap: 4 },
   icon: { width: 46, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  notificationDot: { position: 'absolute', top: 0, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.terracotta, borderWidth: 1, borderColor: colors.paperLight },
   activeIcon: { backgroundColor: colors.lavender },
   createIcon: { backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.ink, borderRadius: 8, transform: [{ rotate: '-6deg' }] },
   label: { color: colors.inkSoft, fontSize: 11, fontWeight: '600', textAlign: 'center' },

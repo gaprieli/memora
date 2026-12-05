@@ -28,7 +28,7 @@ export async function selectImages(source: 'camera' | 'gallery', multiple = true
 }
 
 async function sendImage(image: string, filename: string): Promise<string> {
-  if (!IMGBB_API_KEY) throw new Error('Configure IMGBB_API_KEY no arquivo .env.');
+  if (!IMGBB_API_KEY) throw new Error('Não foi possível enviar a imagem. Tente novamente mais tarde.');
   const body = new FormData();
   body.append('image', image);
   body.append('name', filename);
@@ -39,10 +39,7 @@ async function sendImage(image: string, filename: string): Promise<string> {
     !('data' in payload) || typeof payload.data !== 'object' || payload.data === null ||
     !('url' in payload.data) || typeof payload.data.url !== 'string'
   ) {
-    const message = typeof payload === 'object' && payload !== null && 'error' in payload
-      && typeof payload.error === 'object' && payload.error !== null && 'message' in payload.error
-      && typeof payload.error.message === 'string' ? payload.error.message : 'Não foi possível enviar a imagem.';
-    throw new Error(`${message} Tente novamente.`);
+    throw new Error('Não foi possível enviar a imagem. Tente novamente mais tarde.');
   }
   return payload.data.url;
 }

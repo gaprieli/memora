@@ -1,8 +1,7 @@
-import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PostageStamp, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
+import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PasswordEye, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
 import { isEmailAvailable, registerCompany } from '../../services/authService';
 import type { AuthStackParamList } from '../../types';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
@@ -36,14 +35,17 @@ export function CompanyRegisterScreen({ navigation }: Props) {
   return (
     <ScrapbookScreen keyboard>
       <JournalHeader eyebrow={`Etapa ${step} de 2`} title="Cadastro empresarial" subtitle={step === 1 ? 'Primeiro, defina o acesso da empresa.' : 'Agora crie a identidade pública da empresa.'} />
-      <PostageStamp label="Publicação liberada" />
       <PaperCard style={styles.form}>
         {step === 1 ? <>
         <FormField label="E-mail *" value={email} onChangeText={(value) => { setEmail(value); setEmailAvailable(null); }} autoCapitalize="none" keyboardType="email-address" error={emailAvailable === false ? 'Este e-mail já está sendo usado.' : undefined} />
-        <FormField label="Senha *" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} />
-        <Pressable onPress={() => setShowPassword((value) => !value)} accessibilityRole="button"><Text style={styles.toggle}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</Text></Pressable>
-        <FormField label="Confirmar senha *" value={confirm} onChangeText={setConfirm} secureTextEntry={!showConfirm} error={confirm && confirm !== password ? 'As senhas não coincidem.' : undefined} />
-        <Pressable onPress={() => setShowConfirm((value) => !value)} accessibilityRole="button"><Text style={styles.toggle}>{showConfirm ? 'Ocultar confirmação' : 'Mostrar confirmação'}</Text></Pressable>
+        <View style={styles.passwordRow}>
+          <View style={styles.passwordField}><FormField label="Senha *" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} /></View>
+          <View style={styles.passwordEye}><PasswordEye visible={showPassword} onPress={() => setShowPassword((value) => !value)} /></View>
+        </View>
+        <View style={styles.passwordRow}>
+          <View style={styles.passwordField}><FormField label="Confirmar senha *" value={confirm} onChangeText={setConfirm} secureTextEntry={!showConfirm} error={confirm && confirm !== password ? 'As senhas não coincidem.' : undefined} /></View>
+          <View style={styles.passwordEye}><PasswordEye visible={showConfirm} onPress={() => setShowConfirm((value) => !value)} /></View>
+        </View>
         <PrimaryButton label="Continuar" onPress={continueRegistration} loading={emailChecking} disabled={!credentialsValid} />
         <SecondaryButton label="Voltar" onPress={() => navigation.goBack()} />
         </> : <>
@@ -61,4 +63,4 @@ export function CompanyRegisterScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({ form: { gap: 15 }, toggle: { color: '#263D2A', textAlign: 'right', fontWeight: '700', paddingVertical: 4 } });
+const styles = StyleSheet.create({ form: { gap: 15 }, passwordRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, passwordField: { flex: 1 }, passwordEye: { marginTop: 22 } });
