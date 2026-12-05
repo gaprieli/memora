@@ -3,26 +3,27 @@ import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
-import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ScrapbookScreen } from '../../components';
+import { EmptyScrapbook, LoadingScrapbook, MemoryCard, MemorySearchFilters, ScrapbookScreen, SecondaryButton } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileConnections } from '../../hooks/useProfileConnections';
-import { useUserMemories } from '../../hooks/useUserMemories';
+import { usePaginatedUserMemories } from '../../hooks/useUserMemories';
 import { subscribePublicProfile } from '../../services/userService';
 import { subscribeFollowers, toggleFollow } from '../../services/socialService';
 import { colors, spacing, typography } from '../../theme/palette';
 import type { PublicProfile } from '../../types';
-import { formatDate } from '../../utils/format';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
-import { normalizeSearchText } from '../../utils/search';
+import { filterMemories } from '../../utils/memorySearch';
 
 type ProfileRoute = RouteProp<{ PublicProfile: { userId: string } }, 'PublicProfile'>;
 
 export function PublicProfileScreen() {
   const { params } = useRoute<ProfileRoute>(); const navigation = useNavigation<NavigationProp<ParamListBase>>(); const { account } = useAuth();
   const [profile, setProfile] = useState<PublicProfile | null>(null); const [loading, setLoading] = useState(true); const [profileError, setProfileError] = useState<string | null>(null); const [search, setSearch] = useState('');
+  const [startDate, setStartDate] = useState(''); const [endDate, setEndDate] = useState(''); const [rating, setRating] = useState<number | null>(null);
   const [following, setFollowing] = useState(false); const [followsMe, setFollowsMe] = useState(false); const [followLoading, setFollowLoading] = useState(false); const [connections, setConnections] = useState<'followers' | 'following' | null>(null);
-  const { memories, loading: memoriesLoading, error: memoriesError } = useUserMemories(params.userId, account?.uid); const { followers, following: followingProfiles, followerCount, followingCount } = useProfileConnections(params.userId);
-  const filtered = useMemo(() => { const term = normalizeSearchText(search); return memories.filter((memory) => !term || normalizeSearchText(`${memory.title} ${memory.travelDate} ${formatDate(memory.travelDate)}`).includes(term)); }, [memories, search]);
+  const { memories, totalCount, loading: memoriesLoading, error: memoriesError, hasMore, loadingMore, loadMore, loadMoreError, retry } = usePaginatedUserMemories(params.userId, account?.uid); const { followers, following: followingProfiles, followerCount, followingCount } = useProfileConnections(params.userId);
+  const filtered = useMemo(() => filterMemories(memories, { search, startDate, endDate, rating, includeAuthor: false, includeDate: false, includePlace: true }), [memories, search, startDate, endDate, rating]);
+  const hasFilters = Boolean(search.trim() || startDate || endDate || rating !== null);
   useEffect(() => {
     setProfile(null);
     setProfileError(null);
@@ -41,7 +42,7 @@ export function PublicProfileScreen() {
       name={profile.name}
       bio={profile.bio || 'Sem bio por enquanto.'}
       photoUrl={profile.photoUrl}
-      memoryCount={memories.length}
+      memoryCount={totalCount}
       followerCount={followerCount}
       followingCount={followingCount}
       onFollowers={() => setConnections('followers')}
@@ -50,8 +51,10 @@ export function PublicProfileScreen() {
       {account && account.uid !== profile.uid ? <Pressable style={[styles.followButton, following && styles.followingButton]} onPress={changeFollow} disabled={followLoading}><Text style={[styles.followText, following && styles.followingText]}>{followLoading ? 'Aguarde...' : following ? 'Seguindo' : followsMe ? 'Seguir de volta' : 'Seguir'}</Text></Pressable> : null}
     </ProfileIdentityCard>
     <View style={styles.memoryHeading}><Text style={styles.memoryHeadingTitle}>Memórias</Text><Text style={styles.memoryHeadingCount}>{filtered.length}</Text></View>
-    <FormField label="Pesquisar memórias" value={search} onChangeText={setSearch} placeholder="Buscar por título ou data..." />
-    {memoriesLoading ? <LoadingScrapbook /> : memoriesError ? <EmptyScrapbook title="Não foi possível carregar" message={memoriesError} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={profile.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : <Text style={styles.empty}>Nenhuma memória publicada ainda.</Text>}
+    <MemorySearchFilters search={search} onSearchChange={setSearch} startDate={startDate} onStartDateChange={setStartDate} endDate={endDate} onEndDateChange={setEndDate} rating={rating} onRatingChange={setRating} searchLabel="Pesquisar memórias" searchPlaceholder="Título ou lugar" />
+    {memoriesLoading ? <LoadingScrapbook /> : memoriesError ? <EmptyScrapbook title="Não foi possível carregar" message={memoriesError} actionLabel="Tentar novamente" onAction={retry} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={profile.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : hasFilters ? <EmptyScrapbook title="Nenhuma memória encontrada" message={hasMore ? 'Carregue mais memórias para continuar procurando.' : 'Tente ajustar os filtros.'} /> : <EmptyScrapbook title={hasMore ? 'Nenhuma memória nesta página' : 'Nenhuma memória publicada ainda'} message={hasMore ? 'Carregue mais para continuar procurando.' : 'Este perfil ainda não publicou memórias.'} />}
+    {!memoriesLoading && !memoriesError && hasMore ? <SecondaryButton label="Carregar mais memórias" onPress={loadMore} loading={loadingMore} /> : null}
+    {loadMoreError ? <EmptyScrapbook title="Não foi possível carregar mais" message={loadMoreError} actionLabel="Tentar novamente" onAction={loadMore} /> : null}
     <Modal visible={connections !== null} transparent animationType="slide" onRequestClose={() => setConnections(null)}>
       <View style={styles.modalBackdrop}>
         <View style={styles.modalCard}>

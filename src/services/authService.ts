@@ -9,7 +9,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { deleteDoc, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 import { isAdultBirthDate } from '../utils/validation';
 import { normalizeUsername } from './usernameService';
@@ -142,7 +142,5 @@ export async function deleteCurrentAuthAccount(role: 'user' | 'company' | 'admin
   if (!lastSignIn || Date.now() - lastSignIn > 5 * 60 * 1000) {
     throw new Error('Por segurança, saia e entre novamente antes de excluir sua conta.');
   }
-  if (role === 'company') await deleteDoc(doc(db, 'companies', currentUser.uid));
-  await deleteDoc(doc(db, 'users', currentUser.uid));
   await deleteUser(currentUser);
 }

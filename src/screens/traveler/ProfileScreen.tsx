@@ -4,22 +4,23 @@ import React, { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, ScrapbookScreen } from '../../components';
+import { EmptyScrapbook, LoadingScrapbook, MemoryCard, MemorySearchFilters, ScrapbookScreen, SecondaryButton } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileConnections } from '../../hooks/useProfileConnections';
-import { useUserMemories } from '../../hooks/useUserMemories';
+import { usePaginatedUserMemories } from '../../hooks/useUserMemories';
 import { colors, spacing, typography } from '../../theme/palette';
 import type { TravelerStackParamList } from '../../types';
-import { formatDate } from '../../utils/format';
-import { normalizeSearchText } from '../../utils/search';
+import { filterMemories } from '../../utils/memorySearch';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<TravelerStackParamList>>(); const { account } = useAuth();
   const [search, setSearch] = useState(''); const [connections, setConnections] = useState<'followers' | 'following' | null>(null);
-  const { memories, loading, error } = useUserMemories(account?.uid, account?.uid);
+  const [startDate, setStartDate] = useState(''); const [endDate, setEndDate] = useState(''); const [rating, setRating] = useState<number | null>(null);
+  const { memories, totalCount, loading, error, hasMore, loadingMore, loadMore, loadMoreError, retry } = usePaginatedUserMemories(account?.uid, account?.uid);
   const { followers, following, followerCount, followingCount } = useProfileConnections(account?.uid);
-  const filtered = memories.filter((memory) => { const term = normalizeSearchText(search); return !term || normalizeSearchText(`${memory.title} ${memory.travelDate} ${formatDate(memory.travelDate)}`).includes(term); });
+  const filtered = React.useMemo(() => filterMemories(memories, { search, startDate, endDate, rating, includeAuthor: false, includeDate: false, includePlace: true }), [memories, search, startDate, endDate, rating]);
+  const hasFilters = Boolean(search.trim() || startDate || endDate || rating !== null);
   if (!account) return null;
   return (
     <ScrapbookScreen>
@@ -31,7 +32,7 @@ export function ProfileScreen() {
         name={account.name}
         bio={account.bio || 'Conte um pouco sobre suas viagens.'}
         photoUrl={account.photoUrl}
-        memoryCount={memories.length}
+        memoryCount={totalCount}
         followerCount={followerCount}
         followingCount={followingCount}
         onFollowers={() => setConnections('followers')}
@@ -39,9 +40,11 @@ export function ProfileScreen() {
       >
         <Pressable style={styles.editButton} onPress={() => navigation.navigate('EditProfile')}><Text style={styles.editButtonText}>Editar perfil</Text></Pressable>
       </ProfileIdentityCard>
-      <View style={styles.memoryHeading}><Text style={styles.memoryHeadingTitle}>Minhas memórias</Text><Text style={styles.memoryHeadingCount}>{filtered.length}</Text></View>
-      <FormField label="Pesquisar memórias" value={search} onChangeText={setSearch} placeholder="Buscar por título ou data..." />
-      {loading ? <LoadingScrapbook /> : error ? <EmptyScrapbook title="Não foi possível carregar" message={error} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={account.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : <EmptyScrapbook title="Seu álbum ainda está vazio" message="Compartilhe uma viagem para começar sua coleção." actionLabel="Criar memória" onAction={() => navigation.navigate('CreateMemory')} />}
+      <View style={styles.memoryHeading}><Text style={styles.memoryHeadingTitle}>Minhas memórias</Text><Text style={styles.memoryHeadingCount}>{`${filtered.length}${hasMore ? '+' : ''}`}</Text></View>
+      <MemorySearchFilters search={search} onSearchChange={setSearch} startDate={startDate} onStartDateChange={setStartDate} endDate={endDate} onEndDateChange={setEndDate} rating={rating} onRatingChange={setRating} searchLabel="Pesquisar memórias" searchPlaceholder="Título ou lugar" />
+      {loading ? <LoadingScrapbook /> : error ? <EmptyScrapbook title="Não foi possível carregar" message={error} actionLabel="Tentar novamente" onAction={retry} /> : filtered.length ? filtered.map((memory) => <MemoryCard key={memory.id} memory={memory} authorPhotoUrl={account.photoUrl} onPress={() => navigation.navigate('MemoryDetails', { memoryId: memory.id })} />) : hasFilters ? <EmptyScrapbook title="Nenhuma memória encontrada" message={hasMore ? 'Carregue mais memórias para continuar procurando.' : 'Tente ajustar os filtros.'} /> : <EmptyScrapbook title="Seu álbum ainda está vazio" message="Compartilhe uma viagem para começar sua coleção." actionLabel="Criar memória" onAction={() => navigation.navigate('CreateMemory')} />}
+      {!loading && !error && hasMore ? <SecondaryButton label="Carregar mais memórias" onPress={loadMore} loading={loadingMore} /> : null}
+      {loadMoreError ? <EmptyScrapbook title="Não foi possível carregar mais" message={loadMoreError} actionLabel="Tentar novamente" onAction={loadMore} /> : null}
       <Modal visible={connections !== null} transparent animationType="slide" onRequestClose={() => setConnections(null)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>

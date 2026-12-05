@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../theme/palette';
 import type { TravelerStackParamList, TravelerTab } from '../../types';
@@ -26,6 +27,7 @@ function TabIcon({ name, active }: { name: TravelerTab; active: boolean }) { con
 export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?: TravelerTab } } }) {
   const navigation = useNavigation<NativeStackNavigationProp<TravelerStackParamList>>();
   const { account } = useAuth();
+  const reducedMotion = useReducedMotion();
   const [active, setActive] = useState<TravelerTab>(route.params?.initialTab ?? 'Home');
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
   useEffect(() => {
@@ -38,7 +40,7 @@ export function TravelerTabsScreen({ route }: { route: { params?: { initialTab?:
   const content = active === 'Home' ? <HomeScreen onTab={changeTab} onCreate={() => navigation.navigate('CreateMemory')} /> : active === 'Explore' ? <ExploreScreen /> : active === 'Notifications' ? <NotificationsScreen /> : <ProfileScreen />;
   return (
     <View style={styles.container}>
-      <View style={styles.content}>{content}</View>
+      <Animated.View key={active} entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.content}>{content}</Animated.View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.dock}>
         <View style={styles.tabBar}>
           {tabs.map((tab) => (

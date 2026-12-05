@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db } from '../config/firebase';
 import type { AppAccount, Company, UserProfile } from '../types';
@@ -97,9 +97,4 @@ export function subscribePublicProfiles(
   return onSnapshot(collection(db, 'publicProfiles'), (snapshot) => {
     onData(snapshot.docs.map((item) => item.data() as import('../types').PublicProfile));
   }, onError);
-}
-
-export async function deleteOwnedMemories(uid: string): Promise<void> {
-  const snapshot = await getDocs(query(collection(db, 'memories'), where('userId', '==', uid)));
-  await Promise.all(snapshot.docs.map((memoryDoc) => deleteDoc(memoryDoc.ref)));
 }

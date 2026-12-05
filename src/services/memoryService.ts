@@ -1,6 +1,6 @@
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc,
-  updateDoc, where, type Unsubscribe,
+  addDoc, collection, deleteDoc, doc, documentId, getCountFromServer, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter,
+  updateDoc, where, type DocumentData, type Query, type QueryConstraint, type QueryDocumentSnapshot, type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { Memory, MemoryInput, ModerationStatus, UserProfile } from '../types';
@@ -16,8 +16,49 @@ function mapMemory(id: string, data: Record<string, unknown>): Memory {
   return memory;
 }
 
-function newestFirst(memories: Memory[]): Memory[] {
-  return memories.sort((a, b) => b.travelDate.localeCompare(a.travelDate));
+export function newestFirst(memories: Memory[]): Memory[] {
+  return [...memories].sort((a, b) => b.travelDate.localeCompare(a.travelDate));
+}
+
+export const MEMORY_PAGE_SIZE = 20;
+export type MemoryPageCursor = QueryDocumentSnapshot<DocumentData>;
+export interface MemoryPage {
+  memories: Memory[];
+  cursor: MemoryPageCursor | null;
+  hasMore: boolean;
+  totalCount: number | null;
+}
+
+async function getMemoryPage(baseQuery: Query, cursor: MemoryPageCursor | null): Promise<MemoryPage> {
+  const constraints: QueryConstraint[] = [orderBy(documentId(), 'asc'), limit(MEMORY_PAGE_SIZE + 1)];
+  if (cursor) constraints.splice(1, 0, startAfter(cursor));
+  const [snapshot, countSnapshot] = await Promise.all([
+    getDocs(query(baseQuery, ...constraints)),
+    cursor ? Promise.resolve(null) : getCountFromServer(baseQuery),
+  ]);
+  const pageDocs = snapshot.docs.slice(0, MEMORY_PAGE_SIZE);
+  return {
+    memories: newestFirst(pageDocs.map((item) => mapMemory(item.id, item.data()))),
+    cursor: pageDocs[pageDocs.length - 1] ?? null,
+    hasMore: snapshot.docs.length > MEMORY_PAGE_SIZE,
+    totalCount: countSnapshot?.data().count ?? null,
+  };
+}
+
+export function getUserMemoriesPage(userId: string, viewerId: string | undefined, cursor: MemoryPageCursor | null = null): Promise<MemoryPage> {
+  const baseQuery = viewerId === userId
+    ? query(collection(db, 'memories'), where('userId', '==', userId))
+    : query(collection(db, 'memories'), where('userId', '==', userId), where('moderationStatus', '==', 'approved'));
+  return getMemoryPage(baseQuery, cursor);
+}
+
+export function getPlaceMemoriesPage(placeId: string, cursor: MemoryPageCursor | null = null): Promise<MemoryPage> {
+  const baseQuery = query(
+    collection(db, 'memories'),
+    where('placeId', '==', placeId),
+    where('moderationStatus', '==', 'approved'),
+  );
+  return getMemoryPage(baseQuery, cursor);
 }
 
 export function subscribeUserMemories(
@@ -29,21 +70,6 @@ export function subscribeUserMemories(
   const memoriesQuery = viewerId === userId
     ? query(collection(db, 'memories'), where('userId', '==', userId))
     : query(collection(db, 'memories'), where('userId', '==', userId), where('moderationStatus', '==', 'approved'));
-  return onSnapshot(memoriesQuery, (snapshot) => {
-    onData(newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
-  }, onError);
-}
-
-export function subscribePlaceMemories(
-  placeId: string,
-  onData: (memories: Memory[]) => void,
-  onError: (error: Error) => void,
-): Unsubscribe {
-  const memoriesQuery = query(
-    collection(db, 'memories'),
-    where('placeId', '==', placeId),
-    where('moderationStatus', '==', 'approved'),
-  );
   return onSnapshot(memoriesQuery, (snapshot) => {
     onData(newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
   }, onError);

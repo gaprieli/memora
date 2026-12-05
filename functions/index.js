@@ -1,8 +1,15 @@
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const functionsV1 = require('firebase-functions/v1');
+const { deleteAccountData } = require('./accountCleanup');
 initializeApp();
 const db = getFirestore();
+
+exports.cleanupDeletedAccount = functionsV1
+  .runWith({ failurePolicy: true, timeoutSeconds: 540 })
+  .auth.user()
+  .onDelete((user) => deleteAccountData(db, user.uid));
 
 // Cinco denúncias de contas distintas encaminham a publicação para análise.
 // A publicação não é apagada automaticamente: a decisão final é do administrador.

@@ -3,6 +3,7 @@ import { AccessibleText as Text } from './AccessibleText';
 import { useAccessibility } from '../contexts/AccessibilityContext';
 import React from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ImageStyle, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, shadows, spacing, typography } from '../theme/palette';
 import type { Memory, Place } from '../types';
@@ -53,8 +54,9 @@ export function TravelStamp({ label, color = colors.wine }: { label: string; col
 }
 
 export function JournalHeader({ eyebrow, title, subtitle, onSubtitlePress, children }: { eyebrow?: string; title: string; subtitle?: string; onSubtitlePress?: () => void; children?: React.ReactNode }) {
+  const reducedMotion = useReducedMotion();
   return (
-    <View style={styles.header}>
+    <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(240)} style={styles.header}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
       {subtitle ? (
@@ -63,7 +65,7 @@ export function JournalHeader({ eyebrow, title, subtitle, onSubtitlePress, child
           : <Text style={styles.headerSubtitle}>{subtitle}</Text>
       ) : null}
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

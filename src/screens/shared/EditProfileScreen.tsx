@@ -39,6 +39,7 @@ export function EditProfileScreen() {
       <JournalHeader eyebrow="Página de identificação" title="Editar perfil" subtitle="Mantenha os dados do seu diário atualizados." />
       <PaperCard style={styles.form}>
         <Pressable onPress={choosePhoto} style={styles.photoButton}>{photo || account.photoUrl ? <Image source={{ uri: photo?.uri ?? account.photoUrl }} style={styles.photo} /> : <Text style={styles.photoText}>＋ foto</Text>}</Pressable>
+        <FormField label="E-mail da conta" value={account.email} editable={false} autoCapitalize="none" keyboardType="email-address" style={styles.readOnlyEmail} />
         <FormField label={account.role === 'company' ? 'Nome da empresa' : 'Nome'} value={name} onChangeText={setName} />
         <FormField label="Nome de usuário" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="@seunome" error={usernameError ?? undefined} helper="Use de 3 a 20 caracteres, sem espaços." />
         {account.role === 'company' ? <><FormField label="CNPJ" value={cnpj} onChangeText={setCnpj} keyboardType="number-pad" /><FormField label="Telefone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" /><FormField label="Endereço" value={address} onChangeText={setAddress} multiline /></> : <><AdultBirthDateField label="Data de nascimento" value={birthDate} onChange={setBirthDate} /><FormField label="Bio" value={bio} onChangeText={setBio} multiline /></>}
@@ -48,4 +49,4 @@ export function EditProfileScreen() {
     </ScrapbookScreen>
   );
 }
-const styles = StyleSheet.create({ form: { gap: 15 }, photoButton: { alignSelf: 'center', width: 100, height: 100, borderRadius: 50, overflow: 'hidden', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.moss, alignItems: 'center', justifyContent: 'center' }, photo: { width: '100%', height: '100%' }, photoText: { color: colors.moss, fontWeight: '700' } });
+const styles = StyleSheet.create({ form: { gap: 15 }, readOnlyEmail: { backgroundColor: '#F0EDF4', borderColor: '#BEB2CB', color: colors.inkSoft }, photoButton: { alignSelf: 'center', width: 100, height: 100, borderRadius: 50, overflow: 'hidden', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.moss, alignItems: 'center', justifyContent: 'center' }, photo: { width: '100%', height: '100%' }, photoText: { color: colors.moss, fontWeight: '700' } });
