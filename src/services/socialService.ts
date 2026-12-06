@@ -41,9 +41,10 @@ export function subscribeNotifications(recipientId: string, onData: (items: AppN
   }, onError);
 }
 
-export function subscribeUnreadNotifications(recipientId: string, onData: (hasUnread: boolean) => void, onError: (error: Error) => void): Unsubscribe {
+export function subscribeUnreadNotifications(recipientId: string, onData: (hasUnread: boolean, unreadCount: number) => void, onError: (error: Error) => void): Unsubscribe {
   return onSnapshot(query(collection(db, 'notifications'), where('recipientId', '==', recipientId)), (snapshot) => {
-    onData(snapshot.docs.some((item) => item.data().read !== true));
+    const unreadCount = snapshot.docs.filter((item) => item.data().read !== true).length;
+    onData(unreadCount > 0, unreadCount);
   }, onError);
 }
 

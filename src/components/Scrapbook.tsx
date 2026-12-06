@@ -3,12 +3,30 @@ import { AccessibleText as Text } from './AccessibleText';
 import { useAccessibility } from '../contexts/AccessibilityContext';
 import React from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ImageStyle, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, shadows, spacing, typography } from '../theme/palette';
 import type { Memory, Place } from '../types';
 import { formatDate, initials } from '../utils/format';
 import { normalizeSearchText } from '../utils/search';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function usePressFeedback() {
+  const reducedMotion = useReducedMotion();
+  const pressed = useSharedValue(0);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: reducedMotion ? 1 : 1 - pressed.value * 0.08,
+    transform: [{ scale: reducedMotion ? 1 : 1 - pressed.value * 0.02 }],
+  }));
+  const onPressIn = () => {
+    if (!reducedMotion) pressed.value = withSpring(1, { damping: 18, stiffness: 280 });
+  };
+  const onPressOut = () => {
+    if (!reducedMotion) pressed.value = withSpring(0, { damping: 18, stiffness: 280 });
+  };
+  return { animatedStyle, onPressIn, onPressOut };
+}
 
 interface ScreenProps extends React.PropsWithChildren {
   scroll?: boolean;
@@ -37,26 +55,31 @@ export function ScrapbookScreen({ children, scroll = true, contentStyle, keyboar
 }
 
 export function PaperCard({ children, style }: React.PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
-  const { highContrast } = useAccessibility();
-  return <View style={[styles.paperCard, highContrast && styles.highContrastCard, style]}>{children}</View>;
+  const { highContrast, simplifiedInterface } = useAccessibility();
+  return <View style={[styles.paperCard, style, simplifiedInterface && styles.simplePaperCard, highContrast && styles.highContrastCard]}>{children}</View>;
 }
 
 export function TapeDecoration({ color = colors.mustard }: { color?: string }) {
+  const { simplifiedInterface } = useAccessibility();
+  if (simplifiedInterface) return null;
   return <View pointerEvents="none" accessibilityElementsHidden style={[styles.tape, { backgroundColor: color }]} />;
 }
 
 export function PostageStamp({ label }: { label: string }) {
-  return <View style={styles.postage}><Text style={styles.postageText}>{label.toUpperCase()}</Text></View>;
+  const { simplifiedInterface } = useAccessibility();
+  return <View style={[styles.postage, simplifiedInterface && styles.simplePostage]}><Text style={[styles.postageText, simplifiedInterface && styles.simplePostageText]}>{label.toUpperCase()}</Text></View>;
 }
 
 export function TravelStamp({ label, color = colors.wine }: { label: string; color?: string }) {
-  return <View style={[styles.travelStamp, { borderColor: color }]}><Text style={[styles.travelStampText, { color }]}>{label}</Text></View>;
+  const { simplifiedInterface } = useAccessibility();
+  return <View style={[styles.travelStamp, simplifiedInterface && styles.simpleTravelStamp, { borderColor: color }]}><Text style={[styles.travelStampText, simplifiedInterface && styles.simpleTravelStampText, { color }]}>{label}</Text></View>;
 }
 
 export function JournalHeader({ eyebrow, title, subtitle, onSubtitlePress, children }: { eyebrow?: string; title: string; subtitle?: string; onSubtitlePress?: () => void; children?: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
+  const { simplifiedInterface } = useAccessibility();
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(240)} style={styles.header}>
+    <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(240)} style={[styles.header, simplifiedInterface && styles.simpleHeader]}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
       {subtitle ? (
@@ -83,9 +106,11 @@ export function PolaroidCard({ uri, caption, rotation = -1, imageStyle }: {
 }
 
 export function PlaceCard({ place, onPress }: { place: Place; onPress: () => void }) {
+  const feedback = usePressFeedback();
+  const { simplifiedInterface } = useAccessibility();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${place.name}`} style={({ pressed }) => [styles.cardPress, pressed && styles.pressed]}>
-      <View style={styles.placeCard}>
+    <AnimatedPressable onPress={onPress} onPressIn={feedback.onPressIn} onPressOut={feedback.onPressOut} accessibilityRole="button" accessibilityLabel={`Ver ${place.name}`} style={[styles.cardPress, feedback.animatedStyle]}>
+      <View style={[styles.placeCard, simplifiedInterface && styles.simplePlaceCard]}>
         {place.photoUrl ? <Image source={{ uri: place.photoUrl }} style={styles.placeImage} /> : <View style={[styles.placeImage, styles.placeImageFallback]}><Text style={styles.photoPlaceholderText}>✦</Text></View>}
         <View style={styles.placeInfo}>
           <Text style={styles.placeLocation} numberOfLines={1}>{[place.city, place.state, place.country].filter(Boolean).join(' · ') || 'Lugar para conhecer'}</Text>
@@ -93,13 +118,14 @@ export function PlaceCard({ place, onPress }: { place: Place; onPress: () => voi
           <Text style={styles.cardText} numberOfLines={2}>{place.description}</Text>
         </View>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
 export function MemoryCard({ memory, onPress, authorPhotoUrl = memory.authorPhotoUrl }: { memory: Memory; onPress: () => void; authorPhotoUrl?: string }) {
+  const feedback = usePressFeedback();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Abrir memória ${memory.title}`} style={({ pressed }) => [styles.cardPress, pressed && styles.pressed]}>
+    <AnimatedPressable onPress={onPress} onPressIn={feedback.onPressIn} onPressOut={feedback.onPressOut} accessibilityRole="button" accessibilityLabel={`Abrir memória ${memory.title}`} style={[styles.cardPress, feedback.animatedStyle]}>
       <PaperCard style={styles.memoryCard}>
         <View style={styles.memoryAuthor}>
           {authorPhotoUrl ? <Image source={{ uri: authorPhotoUrl }} style={styles.memoryAvatar} /> : <View style={[styles.memoryAvatar, styles.memoryAvatarFallback]}><Text style={styles.memoryInitials}>{initials(memory.authorName)}</Text></View>}
@@ -118,7 +144,7 @@ export function MemoryCard({ memory, onPress, authorPhotoUrl = memory.authorPhot
         </View>
         {memory.mood ? <Text style={styles.memoryMood}>{memory.mood}</Text> : null}
       </PaperCard>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -151,8 +177,9 @@ export function MemoryCover({ memory, compact = false }: { memory: Memory; compa
 }
 
 export function NotebookSection({ title, children }: React.PropsWithChildren<{ title: string }>) {
+  const { simplifiedInterface } = useAccessibility();
   return (
-    <View style={styles.notebook}>
+    <View style={[styles.notebook, simplifiedInterface && styles.simpleNotebook]}>
       <Text style={styles.notebookTitle}>{title}</Text>
       <View style={styles.notebookLine} />
       {children}
@@ -161,10 +188,11 @@ export function NotebookSection({ title, children }: React.PropsWithChildren<{ t
 }
 
 export function StarRating({ value, onChange, readonly = false }: { value: number; onChange?: (value: number) => void; readonly?: boolean }) {
+  const { highlightFocus } = useAccessibility();
   return (
     <View style={styles.stars} accessibilityRole="adjustable" accessibilityLabel={`Avaliação: ${value} de 5 estrelas`}>
       {[1, 2, 3, 4, 5].map((star) => (
-        <Pressable key={star} disabled={readonly} hitSlop={8} onPress={() => onChange?.(star)} accessibilityLabel={`${star} estrelas`}>
+        <Pressable key={star} disabled={readonly} hitSlop={8} onPress={() => onChange?.(star)} accessibilityLabel={`${star} estrelas`} accessibilityState={{ selected: star <= value }} style={[styles.starChoice, highlightFocus && star <= value && styles.starChoiceHighlighted]}>
           <Text style={[styles.star, star <= value ? styles.starActive : null]}>{star <= value ? '★' : '☆'}</Text>
         </Pressable>
       ))}
@@ -191,22 +219,24 @@ export function LoadingScrapbook({ label = 'Organizando o álbum...' }: { label?
 interface ButtonProps { label: string; onPress: () => void; loading?: boolean; disabled?: boolean; accessibilityLabel?: string; }
 
 export function PrimaryButton({ label, onPress, loading = false, disabled = false, accessibilityLabel }: ButtonProps) {
-  const { highContrast } = useAccessibility();
+  const { highContrast, simplifiedInterface } = useAccessibility();
+  const feedback = usePressFeedback();
   return (
-    <Pressable onPress={onPress} disabled={disabled || loading} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [styles.primaryButton, highContrast && styles.highContrastPrimary, pressed && styles.pressed, (disabled || loading) && styles.disabled]}>
+    <AnimatedPressable onPress={onPress} onPressIn={feedback.onPressIn} onPressOut={feedback.onPressOut} disabled={disabled || loading} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
+      style={[styles.primaryButton, highContrast && styles.highContrastPrimary, simplifiedInterface && styles.simpleButton, feedback.animatedStyle, (disabled || loading) && styles.disabled]}>
       {loading ? <ActivityIndicator color={colors.paperLight} /> : <Text style={styles.primaryButtonText}>{label}</Text>}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
 export function SecondaryButton({ label, onPress, loading = false, disabled = false, accessibilityLabel }: ButtonProps) {
-  const { highContrast } = useAccessibility();
+  const { highContrast, simplifiedInterface } = useAccessibility();
+  const feedback = usePressFeedback();
   return (
-    <Pressable onPress={onPress} disabled={disabled || loading} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [styles.secondaryButton, highContrast && styles.highContrastSecondary, pressed && styles.pressed, (disabled || loading) && styles.disabled]}>
+    <AnimatedPressable onPress={onPress} onPressIn={feedback.onPressIn} onPressOut={feedback.onPressOut} disabled={disabled || loading} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
+      style={[styles.secondaryButton, highContrast && styles.highContrastSecondary, simplifiedInterface && styles.simpleButton, feedback.animatedStyle, (disabled || loading) && styles.disabled]}>
       {loading ? <ActivityIndicator color={colors.moss} /> : <Text style={styles.secondaryButtonText}>{label}</Text>}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -226,11 +256,12 @@ export function FormField({ label, error, helper, success, multiline, style, ...
 }
 
 export function OptionChips({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (value: string) => void }) {
+  const { highlightFocus } = useAccessibility();
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={styles.chips}>
-        {options.map((option) => <Pressable key={option} onPress={() => onChange(option)} style={[styles.chip, value === option && styles.chipActive]}>
+        {options.map((option) => <Pressable key={option} onPress={() => onChange(option)} accessibilityRole="button" accessibilityState={{ selected: value === option }} style={[styles.chip, value === option && styles.chipActive, highlightFocus && value === option && styles.selectedChoiceHighlighted]}>
           <Text style={[styles.chipText, value === option && styles.chipTextActive]}>{option}</Text>
         </Pressable>)}
       </View>
@@ -266,12 +297,18 @@ const styles = StyleSheet.create({
   paperDots: { position: 'absolute', top: 4, right: 12, opacity: 0.28 },
   paperDotsText: { color: colors.terracotta, fontSize: 22, letterSpacing: 5 },
   paperCard: { backgroundColor: colors.paperLight, borderColor: colors.ink, borderWidth: 1, borderBottomWidth: 3, borderRightWidth: 2, borderRadius: 13, padding: spacing.lg },
+  simplePaperCard: { backgroundColor: colors.paperLight, borderColor: colors.inkSoft, borderWidth: 1, borderBottomWidth: 1, borderRightWidth: 1, borderRadius: 8 },
   tape: { position: 'absolute', width: 74, height: 20, top: -10, left: '50%', marginLeft: -37, opacity: 0.62, transform: [{ rotate: '-2deg' }] },
   postage: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.antiqueGold, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 4 },
   postageText: { color: colors.antiqueGold, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  simplePostage: { borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0 },
+  simplePostageText: { color: colors.ink, fontSize: 12, letterSpacing: 0.2 },
   travelStamp: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, transform: [{ rotate: '-1deg' }] },
   travelStampText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
+  simpleTravelStamp: { borderWidth: 0, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 0, transform: [] },
+  simpleTravelStampText: { fontSize: 12, textTransform: 'none', letterSpacing: 0 },
   header: { gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.lavender, borderWidth: 1, borderColor: colors.ink, borderTopLeftRadius: 20, borderBottomRightRadius: 20 },
+  simpleHeader: { paddingHorizontal: 0, backgroundColor: 'transparent', borderWidth: 0, borderTopLeftRadius: 0, borderBottomRightRadius: 0 },
   eyebrow: { color: colors.terracotta, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1.8 },
   headerTitle: { color: colors.ink, fontSize: 32, lineHeight: 38, fontWeight: '700', fontFamily: typography.editorial },
   headerSubtitle: { color: colors.inkSoft, fontSize: 15, lineHeight: 22, maxWidth: 520 },
@@ -283,8 +320,8 @@ const styles = StyleSheet.create({
   photoPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   photoPlaceholderText: { color: colors.moss, fontSize: 36 },
   cardPress: { marginBottom: spacing.md },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   placeCard: { backgroundColor: colors.sage, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, borderRadius: 10, overflow: 'hidden' },
+  simplePlaceCard: { backgroundColor: colors.paperLight, borderBottomWidth: 1, borderColor: colors.inkSoft, borderRadius: 8 },
   placeImage: { width: '100%', height: 170, resizeMode: 'cover' }, placeImageFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paperDark }, placeInfo: { padding: spacing.md, gap: 5 }, placeLocation: { color: colors.mossDark, fontSize: 10, fontWeight: '900', letterSpacing: 0.7, textTransform: 'uppercase' },
   memoryCard: { gap: 11, padding: spacing.md },
   memoryAuthor: { flexDirection: 'row', alignItems: 'center', gap: 9 }, memoryAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.paperDark }, memoryAvatarFallback: { alignItems: 'center', justifyContent: 'center' }, memoryInitials: { color: colors.mossDark, fontWeight: '800', fontSize: 13 }, memoryAuthorText: { flex: 1, gap: 2 }, memoryAuthorName: { color: colors.ink, fontSize: 13, fontWeight: '800' }, memoryMeta: { color: colors.inkSoft, fontSize: 11 }, memoryContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, memoryCopy: { flex: 1, gap: 5 }, memoryCoverThumb: { width: 96, height: 108, flexShrink: 0 }, memoryPlace: { color: colors.mossDark, fontSize: 11, fontWeight: '800', marginTop: 2 }, memoryMood: { color: colors.terracotta, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
@@ -295,9 +332,12 @@ const styles = StyleSheet.create({
   cardMeta: { color: colors.inkSoft, fontSize: 12, fontWeight: '600' },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   notebook: { backgroundColor: colors.paperLight, padding: spacing.lg, borderRadius: 12, borderWidth: 1, borderLeftWidth: 5, borderColor: colors.purple, gap: spacing.md },
+  simpleNotebook: { borderLeftWidth: 1, borderColor: colors.line, borderRadius: 8 },
   notebookTitle: { color: colors.ink, fontSize: 19, fontFamily: typography.editorial, fontWeight: '700' },
   notebookLine: { height: 1, backgroundColor: colors.line },
   stars: { flexDirection: 'row', gap: spacing.sm, minHeight: 44, alignItems: 'center' },
+  starChoice: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  starChoiceHighlighted: { borderWidth: 2, borderColor: colors.ink },
   star: { fontSize: 31, color: colors.line },
   starActive: { color: colors.mustard },
   emptyState: { alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.lg, borderTopWidth: 1, borderTopColor: colors.line },
@@ -306,6 +346,7 @@ const styles = StyleSheet.create({
   loading: { padding: spacing.xl, alignItems: 'center', gap: spacing.md },
   loadingText: { color: colors.inkSoft },
   primaryButton: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.ink, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
+  simpleButton: { borderBottomWidth: 1, borderRadius: 8 },
   primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
   secondaryButton: { minHeight: 48, borderRadius: 10, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   secondaryButtonText: { color: colors.mossDark, fontSize: 15, fontWeight: '800' },
@@ -321,6 +362,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 40, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paperLight, borderRadius: 999, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center' },
   chipActive: { backgroundColor: colors.moss, borderColor: colors.moss },
+  selectedChoiceHighlighted: { borderWidth: 3, borderColor: colors.ink },
   chipText: { color: colors.inkSoft, fontWeight: '600' },
   chipTextActive: { color: colors.paperLight },
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },

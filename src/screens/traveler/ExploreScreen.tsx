@@ -1,6 +1,6 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, Image, StyleSheet, View  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { EmptyScrapbook, FormField, LoadingScrapbook, MemoryCard, PlaceCard, ScrapbookScreen } from '../../components';

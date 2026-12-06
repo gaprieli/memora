@@ -1,8 +1,10 @@
 import { AccessibleTextInput } from '../../components/AccessibleTextInput';
 import { AccessibleText as Text } from '../../components/AccessibleText';
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, Alert, Image, Modal, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance  } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { useFocusEffect, useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import Svg, { Path } from 'react-native-svg';
 import { ConfirmationModal, EmptyScrapbook, JournalHeader, LoadingScrapbook, MemoryCover, PaperCard, PostageStamp, PrimaryButton, ScrapbookScreen, SecondaryButton, StarRating, TravelStamp } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePublicProfiles } from '../../hooks/usePublicProfiles';
@@ -37,7 +39,21 @@ export function MemoryDetailsScreen() {
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
   const [reporting, setReporting] = useState(false);
   const [likeCount, setLikeCount] = useState(0); const [liked, setLiked] = useState(false); const [liking, setLiking] = useState(false);
-  useEffect(() => { getMemory(params.memoryId).then(setMemory).finally(() => setLoading(false)); }, [params.memoryId]);
+  const likeScale = useSharedValue(1); const reducedMotion = useReducedMotion();
+  const likeIconAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: reducedMotion ? 1 : likeScale.value }] }));
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setLoading(true);
+    setMemory(null);
+    getMemory(params.memoryId).then((nextMemory) => {
+      if (active) setMemory(nextMemory);
+    }).catch((error) => {
+      if (active) Alert.alert('Não foi possível carregar', friendlyFirebaseError(error));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [params.memoryId]));
   useEffect(() => { if (photoIndex !== null) photoViewer.current?.scrollTo({ x: photoIndex * screenWidth, animated: false }); }, [photoIndex, screenWidth]);
   useEffect(() => subscribeComments(params.memoryId, setComments, () => undefined), [params.memoryId]);
   useEffect(() => subscribeLikes(params.memoryId, account?.uid, (count, isLiked) => { setLikeCount(count); setLiked(isLiked); }, () => undefined), [params.memoryId, account?.uid]);
@@ -50,7 +66,18 @@ export function MemoryDetailsScreen() {
   };
   const sendComment = async () => { if (!account || !commentText.trim() || commenting) return; setCommenting(true); try { await createComment(memory, account, commentText, replyingTo?.id ?? null); setCommentText(''); setReplyingTo(null); } catch (error) { Alert.alert('Comentário', friendlyFirebaseError(error)); } finally { setCommenting(false); } };
   const sendReport = async () => { if (!account || reporting) return; setReporting(true); try { await reportMemory(memory.id, account.uid, 'Conteúdo inadequado'); Alert.alert('Denúncia recebida', 'Sua denúncia foi registrada.'); } catch (error) { Alert.alert('Denúncia', friendlyFirebaseError(error)); } finally { setReporting(false); } };
-  const changeLike = async () => { if (!account || liking) return; setLiking(true); try { await toggleLike(memory, account, liked); } catch (error) { Alert.alert('Curtida', friendlyFirebaseError(error)); } finally { setLiking(false); } };
+  const changeLike = async () => {
+    if (!account || liking) return;
+    setLiking(true);
+    try {
+      await toggleLike(memory, account, liked);
+      if (!reducedMotion) likeScale.value = withSequence(
+        withTiming(1.16, { duration: 100 }),
+        withTiming(1, { duration: 160 }),
+      );
+    } catch (error) { Alert.alert('Curtida', friendlyFirebaseError(error)); }
+    finally { setLiking(false); }
+  };
   const authorPhotoUrl = profiles.find((profile) => profile.uid === memory.userId)?.photoUrl ?? memory.authorPhotoUrl;
   const openPlace = memory.placeId.startsWith('manual-') ? undefined : () => navigation.navigate('PlaceDetails', { placeId: memory.placeId });
   return (
@@ -61,7 +88,7 @@ export function MemoryDetailsScreen() {
       <View style={styles.coverPreview}><MemoryCover memory={memory} /></View>
       <View style={styles.badges}><PostageStamp label={memory.mood || 'Memória'} /><TravelStamp label={memory.weather || 'Clima não informado'} /></View>
       <StarRating value={memory.rating} readonly />
-      <Pressable onPress={changeLike} disabled={liking} style={[styles.likeButton, liked && styles.likeButtonActive]} accessibilityRole="button" accessibilityLabel={liked ? 'Descurtir memória' : 'Curtir memória'}><Text style={[styles.likeIcon, liked && styles.likeIconActive]}>{liked ? '♥' : '♡'}</Text><Text style={[styles.likeText, liked && styles.likeTextActive]}>{liked ? 'Curtido' : 'Curtir'} · {likeCount}</Text></Pressable>
+      <Pressable onPress={changeLike} disabled={liking} style={[styles.likeButton, liked && styles.likeButtonActive]} accessibilityRole="button" accessibilityLabel={liked ? 'Descurtir memória' : 'Curtir memória'}><Animated.View style={[styles.likeIconWrap, likeIconAnimatedStyle]}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill={liked ? colors.wine : 'transparent'} stroke={colors.wine} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg></Animated.View><Text style={[styles.likeText, liked && styles.likeTextActive]}>{liked ? 'Curtido' : 'Curtir'} · {likeCount}</Text></Pressable>
       {memory.photoUrls.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>{memory.photoUrls.map((url, index) => <Pressable key={`${url}-${index}`} onPress={() => setPhotoIndex(index)} accessibilityRole="button" accessibilityLabel={`Ampliar foto ${index + 1} de ${memory.photoUrls.length}`}><Image source={{ uri: url }} style={styles.photo} /></Pressable>)}</ScrollView> : null}
       <View style={styles.contentSection}><Text style={styles.sectionTitle}>O que aconteceu</Text><Text style={styles.story}>{memory.story}</Text></View>
       <View style={styles.contentSection}><Text style={styles.sectionTitle}>Detalhes do dia</Text>
@@ -164,8 +191,7 @@ const styles = StyleSheet.create({
   commentLiked: { color: colors.wine },
   likeButton: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 15, borderRadius: 14, borderWidth: 1, borderColor: '#D9E1D2', backgroundColor: colors.white },
   likeButtonActive: { backgroundColor: '#FCE9E8', borderColor: '#E7B8B4' },
-  likeIcon: { color: colors.wine, fontSize: 22 },
-  likeIconActive: { color: colors.wine },
+  likeIconWrap: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   likeText: { color: colors.mossDark, fontWeight: '800' },
   likeTextActive: { color: colors.wine },
 });

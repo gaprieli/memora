@@ -1,6 +1,6 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet } from 'react-native';
+import { Pressable, Alert, Image, StyleSheet  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';

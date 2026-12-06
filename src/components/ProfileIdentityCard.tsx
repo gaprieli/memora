@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View  } from 'react-native';
 import { colors } from '../theme/palette';
 import { initials } from '../utils/format';
 import { AccessibleText as Text } from './AccessibleText';

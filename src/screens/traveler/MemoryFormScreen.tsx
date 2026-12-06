@@ -1,13 +1,14 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import EmojiPicker from 'rn-emoji-keyboard';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { FormField, JournalHeader, LoadingScrapbook, OptionChips, PrimaryButton, ScrapbookScreen, SecondaryButton, StarRating } from '../../components';
+import { FormField, JournalHeader, LoadingScrapbook, PrimaryButton, ScrapbookScreen, SecondaryButton, StarRating } from '../../components';
 import { MOODS, WEATHER_OPTIONS } from '../../constants/options';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { useApprovedPlaces } from '../../hooks/useApprovedPlaces';
 import { createMemory, getMemory, updateMemory } from '../../services/memoryService';
 import { selectImages, uploadImages, type SelectedImage } from '../../services/uploadService';
@@ -27,10 +28,48 @@ function DraggableSticker({ sticker, selected, onSelect, onMove }: { sticker: Co
   return <View {...responder.panHandlers} style={[styles.draggableSticker, { left: sticker.x * 208, top: sticker.y * 250, zIndex: sticker.z }, selected && styles.selectedSticker]}>{sticker.kind === 'emoji' ? <Text style={styles.previewEmoji}>{sticker.url}</Text> : <Image source={{ uri: sticker.url }} style={styles.previewImage} />}</View>;
 }
 
+function MemorySelect({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (value: string) => void }) {
+  const { highlightFocus } = useAccessibility();
+  const [visible, setVisible] = useState(false);
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable onPress={() => setVisible(true)} style={styles.selectButton} accessibilityRole="button" accessibilityLabel={`${label} ${value || 'não selecionado'}`}>
+        <Text style={[styles.selectButtonText, !value && styles.selectPlaceholder]}>{value || 'Selecione uma opção'}</Text>
+        <Text style={styles.selectChevron}>⌄</Text>
+      </Pressable>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+        <View style={styles.selectBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setVisible(false)} accessibilityLabel="Fechar seleção" />
+          <View style={styles.selectMenu}>
+            <Text style={styles.selectTitle}>{label}</Text>
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.selectOptions}>
+              {options.map((option) => (
+                <Pressable
+                  key={option}
+                  onPress={() => { onChange(option); setVisible(false); }}
+                  style={[styles.selectOption, value === option && styles.selectOptionActive, highlightFocus && value === option && styles.highlightedSelection]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: value === option }}
+                >
+                  <Text style={[styles.selectOptionText, value === option && styles.selectOptionTextActive]}>{option}</Text>
+                  {value === option ? <Text style={styles.selectCheck}>✓</Text> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+            <SecondaryButton label="Cancelar" onPress={() => setVisible(false)} />
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 interface EditorProps { memoryId?: string; initialPlaceId?: string; onSaved?: () => void; onDirtyChange?: (dirty: boolean) => void; }
 
 export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange }: EditorProps) {
   const navigation = useNavigation<NativeStackNavigationProp<TravelerStackParamList>>(); const { account } = useAuth();
+  const { highlightFocus } = useAccessibility();
   const { places, loading: placesLoading, error: placesError } = useApprovedPlaces();
   const [placeId, setPlaceId] = useState(initialPlaceId ?? ''); const [placeName, setPlaceName] = useState(''); const [title, setTitle] = useState('');
   const [travelDate, setTravelDate] = useState(''); const [story, setStory] = useState(''); const [rating, setRating] = useState(0);
@@ -102,6 +141,10 @@ export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange 
     setSelectedStickerId(sticker.id);
     markDirty(true);
   };
+  const addEmojiFromPicker = (emoji: string) => {
+    if (coverStickersRef.current.some((item) => item.kind === 'emoji' && item.url === emoji)) return;
+    toggleEmoji(emoji);
+  };
   const moveSticker = (id: string, x: number, y: number) => { updateCoverStickers((items) => items.map((item) => item.id === id ? { ...item, x, y } : item)); markDirty(true); };
   const changeLayer = (direction: 1 | -1) => { if (!selectedStickerId) return; updateCoverStickers((items) => items.map((item) => item.id === selectedStickerId ? { ...item, z: item.z + direction } : item)); markDirty(true); };
   const removeSticker = () => { if (!selectedStickerId) return; updateCoverStickers((items) => items.filter((item) => item.id !== selectedStickerId)); setSelectedStickerId(null); markDirty(true); };
@@ -118,10 +161,17 @@ export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange 
       const savedStickers = coverStickersRef.current.slice(0, MAX_COVER_STICKERS);
       const input: MemoryInput = { placeId: place?.id ?? `manual-${selectedPlaceName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, placeName: selectedPlaceName.trim(), title: title.trim(), travelDate, story: story.trim(), rating, photoUrls: [...existingUrls, ...uploaded], mood, weather, estimatedCost: estimatedCost ? Number(estimatedCost.replace(',', '.')) : null, learnings: learnings.trim(), coverColor, coverEmojis: savedStickers.filter((item) => item.kind === 'emoji').map((item) => item.url), coverStickerUrls: savedStickers.filter((item) => item.kind !== 'emoji').map((item) => item.url), coverStickers: savedStickers };
       setSavingStep('Salvando memória...');
-      if (memoryId) await updateMemory(memoryId, input); else { const createdId = await createMemory(account, input);  }
-      markDirty(false); Alert.alert('Memória guardada', 'A nova página já está no seu álbum.');
-      onSaved?.(); if (memoryId) navigation.goBack();
-      if (!memoryId) { setTitle(''); setTravelDate(''); setStory(''); setRating(0); setMood(''); setWeather(''); setEstimatedCost(''); setLearnings(''); setSelectedImages([]); setExistingUrls([]); setStep(1); setCoverColor('#A9B99A'); replaceCoverStickers([]); }
+      let savedMemoryId: string;
+      if (memoryId) {
+        await updateMemory(memoryId, input);
+        savedMemoryId = memoryId;
+      } else {
+        savedMemoryId = await createMemory(account, input);
+      }
+      markDirty(false);
+      onSaved?.();
+      if (memoryId) navigation.goBack();
+      else navigation.replace('MemoryDetails', { memoryId: savedMemoryId });
     } catch (error) { Alert.alert('Não foi possível guardar', friendlyFirebaseError(error)); }
     finally { setSaving(false); setSavingStep(''); }
   };
@@ -143,8 +193,8 @@ export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange 
           <Text accessibilityRole="header" style={styles.groupTitle}>Relato da viagem</Text>
           <FormField label="Relato da viagem *" value={story} onChangeText={change(setStory)} multiline placeholder="Conte o que aconteceu, o que viu e o que sentiu..." />
           <View style={styles.fieldWrap}><Text style={styles.label}>Avaliação do lugar *</Text><StarRating value={rating} onChange={(value) => change(setRating)(value)} /></View>
-          <OptionChips label="Como você se sentiu?" options={MOODS} value={mood} onChange={change(setMood)} />
-          <OptionChips label="Como estava o tempo?" options={WEATHER_OPTIONS} value={weather} onChange={change(setWeather)} />
+          <MemorySelect label="Como você se sentiu?" options={MOODS} value={mood} onChange={change(setMood)} />
+          <MemorySelect label="Como estava o tempo?" options={WEATHER_OPTIONS} value={weather} onChange={change(setWeather)} />
           <FormField label="Gastos aproximados" value={estimatedCost} onChangeText={change(setEstimatedCost)} keyboardType="decimal-pad" placeholder="0,00" />
           <FormField label="Aprendizados" value={learnings} onChangeText={change(setLearnings)} multiline placeholder="O que esta viagem deixou com você?" />
         </View>
@@ -167,10 +217,10 @@ export function MemoryEditor({ memoryId, initialPlaceId, onSaved, onDirtyChange 
             <Text style={styles.dragHint}>Arraste e organize os adesivos para criar a capa.</Text>
           </View>
           {selectedStickerId ? <View style={styles.layerActions}><SecondaryButton label="Para trás" onPress={() => changeLayer(-1)} /><SecondaryButton label="Para frente" onPress={() => changeLayer(1)} /><SecondaryButton label="Remover adesivo" onPress={removeSticker} /></View> : null}
-          <View><Text style={styles.label}>Escolha a cor</Text><View style={styles.colorWheel}>{COVER_COLORS.map((color) => <Pressable key={color} onPress={() => { setCoverColor(color); markDirty(true); }} style={[styles.colorChoice, { backgroundColor: color }, coverColor === color && styles.colorSelected]} accessibilityRole="button" accessibilityLabel={`Escolher cor ${color}`} />)}</View></View>
-          <View><Text style={styles.label}>Adesivos da capa</Text><Text style={styles.customHint}>Toque para adicionar ou remover. Depois arraste pela capa.</Text><View style={styles.emojiChoices}>{COVER_EMOJIS.map((emoji) => { const selected = coverStickers.some((item) => item.kind === 'emoji' && item.url === emoji); return <Pressable key={emoji} disabled={!selected && coverStickers.length >= MAX_COVER_STICKERS} onPress={() => toggleEmoji(emoji)} style={[styles.emojiChoice, selected && styles.emojiSelected]} accessibilityRole="button" accessibilityLabel={`${selected ? 'Remover' : 'Adicionar'} adesivo ${emoji}`}><Text style={styles.emojiChoiceText}>{emoji}</Text></Pressable>; })}<Pressable disabled={coverStickers.length >= MAX_COVER_STICKERS} onPress={() => setEmojiPickerVisible(true)} style={styles.emojiChoice} accessibilityLabel="Escolher mais adesivos"><Text style={styles.emojiChoiceText}>＋</Text></Pressable></View></View>
+          <View><Text style={styles.label}>Escolha a cor</Text><View style={styles.colorWheel}>{COVER_COLORS.map((color) => <Pressable key={color} onPress={() => { setCoverColor(color); markDirty(true); }} style={[styles.colorChoice, { backgroundColor: color }, coverColor === color && styles.colorSelected, highlightFocus && coverColor === color && styles.highlightedSelection]} accessibilityRole="button" accessibilityState={{ selected: coverColor === color }} accessibilityLabel={`Escolher cor ${color}`} />)}</View></View>
+          <View><Text style={styles.label}>Adesivos da capa</Text><Text style={styles.customHint}>Toque para adicionar ou remover. Depois arraste pela capa.</Text><View style={styles.emojiChoices}>{COVER_EMOJIS.map((emoji) => { const selected = coverStickers.some((item) => item.kind === 'emoji' && item.url === emoji); return <Pressable key={emoji} disabled={!selected && coverStickers.length >= MAX_COVER_STICKERS} onPress={() => toggleEmoji(emoji)} style={[styles.emojiChoice, selected && styles.emojiSelected, highlightFocus && selected && styles.highlightedSelection]} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${selected ? 'Remover' : 'Adicionar'} adesivo ${emoji}`}><Text style={styles.emojiChoiceText}>{emoji}</Text></Pressable>; })}<Pressable disabled={coverStickers.length >= MAX_COVER_STICKERS} onPress={() => setEmojiPickerVisible(true)} style={styles.emojiChoice} accessibilityLabel="Escolher mais adesivos"><Text style={styles.emojiChoiceText}>＋</Text></Pressable></View></View>
           <Text style={styles.emojiCount}>{coverStickers.length}/{MAX_COVER_STICKERS} adesivos usados.</Text>
-          <EmojiPicker open={emojiPickerVisible} onClose={() => setEmojiPickerVisible(false)} allowMultipleSelections onEmojiSelected={({ emoji }) => toggleEmoji(emoji)} />
+          <EmojiPicker open={emojiPickerVisible} onClose={() => setEmojiPickerVisible(false)} onEmojiSelected={({ emoji }) => { addEmojiFromPicker(emoji); setEmojiPickerVisible(false); }} />
           <View style={styles.finalActions}><SecondaryButton label="Voltar aos detalhes" onPress={() => setStep(1)} /><PrimaryButton label={memoryId ? 'Salvar alterações' : 'Postar memória'} onPress={save} loading={saving} /></View>
         </>}
         {savingStep ? <Text style={styles.savingStep}>{savingStep}</Text> : null}
@@ -192,6 +242,19 @@ const styles = StyleSheet.create({
   label: { color: colors.ink, fontSize: 14, fontWeight: '700', marginBottom: 6 },
   dateButton: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.white, justifyContent: 'center', paddingHorizontal: 14 },
   dateButtonText: { color: colors.ink, fontSize: 16 },
+  selectButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, borderWidth: 1, borderBottomWidth: 2, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.white },
+  selectButtonText: { color: colors.ink, fontSize: 15 },
+  selectPlaceholder: { color: colors.inkSoft },
+  selectChevron: { color: colors.mossDark, fontSize: 20, fontWeight: '700' },
+  selectBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.35)' },
+  selectMenu: { maxHeight: '80%', gap: spacing.sm, padding: spacing.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.paper },
+  selectTitle: { color: colors.ink, fontSize: 20, fontWeight: '800', marginBottom: 4 },
+  selectOptions: { flexGrow: 0 },
+  selectOption: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.paperLight, marginBottom: 8 },
+  selectOptionActive: { borderColor: colors.mossDark, backgroundColor: '#E8EDE3' },
+  selectOptionText: { color: colors.ink, fontSize: 15 },
+  selectOptionTextActive: { color: colors.mossDark, fontWeight: '800' },
+  selectCheck: { color: colors.mossDark, fontSize: 18, fontWeight: '800' },
   suggestion: { padding: 12, backgroundColor: '#E8EDE3', borderRadius: 12 },
   suggestionText: { color: colors.mossDark, fontWeight: '700' },
   photos: { gap: spacing.md },
@@ -215,6 +278,7 @@ const styles = StyleSheet.create({
   colorWheel: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 9, paddingVertical: 8 },
   colorChoice: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.white },
   colorSelected: { borderWidth: 3, borderColor: colors.mossDark },
+  highlightedSelection: { borderWidth: 4, borderColor: colors.ink },
   emojiChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   emojiChoice: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   emojiSelected: { borderWidth: 2, borderColor: colors.mossDark, backgroundColor: '#E8EDE3' },

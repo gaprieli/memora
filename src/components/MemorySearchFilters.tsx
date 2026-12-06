@@ -2,6 +2,7 @@ import { AccessibleText as Text } from './AccessibleText';
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 import { colors, spacing } from '../theme/palette';
 import { formatDate } from '../utils/format';
 import { localDateString } from '../utils/validation';
@@ -41,6 +42,7 @@ export function MemorySearchFilters({
   searchLabel,
   searchPlaceholder,
 }: MemorySearchFiltersProps) {
+  const { highlightFocus } = useAccessibility();
   const [datePicker, setDatePicker] = useState<'start' | 'end' | null>(null);
   const [ratingPickerVisible, setRatingPickerVisible] = useState(false);
   const selectedRating = ratingOptions.find((option) => option.value === rating) ?? ratingOptions[0];
@@ -85,13 +87,13 @@ export function MemorySearchFilters({
         <View style={styles.dateRange}>
           <View style={styles.dateField}>
             <Text style={styles.dateLabel}>De</Text>
-            <Pressable onPress={() => setDatePicker('start')} style={styles.dateButton} accessibilityRole="button" accessibilityLabel={`Data inicial: ${startDate ? formatDate(startDate) : 'qualquer data'}`}>
+            <Pressable onPress={() => setDatePicker('start')} style={[styles.dateButton, highlightFocus && Boolean(startDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(startDate) }} accessibilityLabel={`Data inicial: ${startDate ? formatDate(startDate) : 'qualquer data'}`}>
               <Text style={styles.dateButtonText}>{startDate ? formatDate(startDate) : 'Qualquer data'}</Text>
             </Pressable>
           </View>
           <View style={styles.dateField}>
             <Text style={styles.dateLabel}>Até</Text>
-            <Pressable onPress={() => setDatePicker('end')} style={styles.dateButton} accessibilityRole="button" accessibilityLabel={`Data final: ${endDate ? formatDate(endDate) : 'qualquer data'}`}>
+            <Pressable onPress={() => setDatePicker('end')} style={[styles.dateButton, highlightFocus && Boolean(endDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(endDate) }} accessibilityLabel={`Data final: ${endDate ? formatDate(endDate) : 'qualquer data'}`}>
               <Text style={styles.dateButtonText}>{endDate ? formatDate(endDate) : 'Qualquer data'}</Text>
             </Pressable>
           </View>
@@ -119,7 +121,7 @@ export function MemorySearchFilters({
               <Pressable
                 key={option.label}
                 onPress={() => { onRatingChange(option.value); setRatingPickerVisible(false); }}
-                style={[styles.selectOption, rating === option.value && styles.selectOptionActive]}
+                style={[styles.selectOption, rating === option.value && styles.selectOptionActive, highlightFocus && rating === option.value && styles.filterSelectionHighlighted]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: rating === option.value }}
               >
@@ -143,6 +145,7 @@ const styles = StyleSheet.create({
   dateRange: { flexDirection: 'row', gap: spacing.sm },
   dateField: { flex: 1, gap: spacing.xs },
   dateButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderWidth: 1, borderBottomWidth: 2, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.paperLight },
+  filterSelectionHighlighted: { borderWidth: 2, borderColor: colors.ink },
   dateButtonText: { color: colors.ink, fontSize: 14 },
   selectButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderWidth: 1, borderBottomWidth: 2, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.paperLight },
   selectValue: { color: colors.ink, fontSize: 14 },

@@ -1,6 +1,6 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ActivityIndicator, Alert, Image, ScrollView, StyleSheet, View  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { colors, typography } from '../../theme/palette';
 import type { TravelerStackParamList, TravelerTab } from '../../types';
 import { formatDate, initials } from '../../utils/format';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
+import Svg, { Path } from 'react-native-svg';
 
 type Navigation = NativeStackNavigationProp<TravelerStackParamList>;
 
@@ -65,10 +66,18 @@ export function HomeScreen({ onTab, onCreate }: { onTab: (tab: TravelerTab) => v
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <MemoraBrand />
-          <Pressable onPress={() => onTab('Profile')} accessibilityRole="button" accessibilityLabel="Abrir meu perfil">
-            <Avatar uri={account?.photoUrl ?? ''} name={firstName} size={42} />
-          </Pressable>
+          <MemoraBrand animateMarkOnPress />
+          <View style={styles.headerActions}>
+            <Pressable onPress={() => navigation.navigate('Settings')} style={({ pressed }) => [styles.settingsButton, highContrast && styles.contrastAction, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Abrir configurações">
+              <Svg width={21} height={21} viewBox="0 0 24 24" accessibilityElementsHidden>
+                <Path d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.49.41L9.18 4.95a7.28 7.28 0 0 0-1.63.94l-2.39-.96a.48.48 0 0 0-.61.22L2.63 8.47a.48.48 0 0 0 .12.64l2.03 1.58a7.49 7.49 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96a7.28 7.28 0 0 0 1.63.94l.36 2.54a.48.48 0 0 0 .49.41h3.84a.48.48 0 0 0 .49-.41l.36-2.54a7.28 7.28 0 0 0 1.63-.94l2.39.96a.48.48 0 0 0 .61-.22l1.92-3.32a.48.48 0 0 0-.12-.64l-2.03-1.58z" fill={highContrast ? '#111111' : colors.mossDark} />
+                <Path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fill={colors.paperLight} />
+              </Svg>
+            </Pressable>
+            <Pressable onPress={() => onTab('Profile')} accessibilityRole="button" accessibilityLabel="Abrir meu perfil">
+              <Avatar uri={account?.photoUrl ?? ''} name={firstName} size={42} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.greeting, highContrast && styles.contrast]}>
@@ -179,6 +188,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  settingsButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paperLight, borderWidth: 1, borderColor: colors.line },
+  contrastAction: { backgroundColor: colors.white, borderColor: '#111111' },
   greeting: { padding: 20, gap: 16, borderRadius: 26, backgroundColor: colors.lavender, borderWidth: 1, borderBottomWidth: 4, borderColor: colors.ink },
   greetingCopy: { gap: 5 },
   greetingTitle: { color: colors.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },

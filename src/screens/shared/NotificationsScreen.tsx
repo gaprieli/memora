@@ -1,6 +1,6 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, Alert, Image, StyleSheet, View  } from 'react-native';
 import { useNavigation, type NavigationProp, type ParamListBase } from '@react-navigation/native';
 import { EmptyScrapbook, JournalHeader, LoadingScrapbook, PaperCard, ScrapbookScreen } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';

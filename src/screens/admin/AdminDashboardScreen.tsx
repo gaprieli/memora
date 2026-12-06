@@ -1,7 +1,7 @@
 import { AccessibleTextInput } from '../../components/AccessibleTextInput';
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, Alert, ScrollView, StyleSheet, View  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { EmptyScrapbook, JournalHeader, LoadingScrapbook, OptionChips, PaperCard, PostageStamp, ScrapbookScreen, SecondaryButton, TravelStamp } from '../../components';

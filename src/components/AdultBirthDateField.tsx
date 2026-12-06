@@ -1,6 +1,6 @@
 import { AccessibleText as Text } from './AccessibleText';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View  } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { colors } from '../theme/palette';
 import { isAdultBirthDate, latestAdultBirthDate, localDateString } from '../utils/validation';

@@ -1,7 +1,7 @@
 import { ProfileIdentityCard } from '../../components/ProfileIdentityCard';
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, Image, Modal, ScrollView, StyleSheet, View  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { EmptyScrapbook, LoadingScrapbook, MemoryCard, MemorySearchFilters, ScrapbookScreen, SecondaryButton } from '../../components';
