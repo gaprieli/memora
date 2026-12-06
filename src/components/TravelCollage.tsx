@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { AccessibleText as Text } from './AccessibleText';
 import { colors } from '../theme/palette';
 
@@ -13,11 +13,11 @@ export function TravelCollage({ passwordVisible = false, focusedField = null, fi
   reaction?: 'success' | 'error' | null;
   cursorPosition?: number;
 }) {
-  const [smiling, setSmiling] = useState(false);
   const reducedMotion = useReducedMotion();
   const gaze = useRef(new Animated.Value(0)).current;
   const gazeY = useRef(new Animated.Value(0)).current;
   const turn = useRef(new Animated.Value(0)).current;
+  const blink = useRef(new Animated.Value(0)).current;
   const reactionMotion = useRef(new Animated.Value(0)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const sparkle = useRef(new Animated.Value(0)).current;
@@ -80,15 +80,19 @@ export function TravelCollage({ passwordVisible = false, focusedField = null, fi
   };
 
   const reactToTap = () => {
-    const next = !smiling;
-    setSmiling(next);
-    if (!reducedMotion) {
-      Animated.spring(turn, { toValue: next ? 1 : 0, speed: 18, bounciness: 14, useNativeDriver: true }).start();
-    }
+    if (reducedMotion) return;
+    Animated.sequence([
+      Animated.spring(turn, { toValue: 1, speed: 20, bounciness: 8, useNativeDriver: true }),
+      Animated.spring(turn, { toValue: 0, speed: 20, bounciness: 8, useNativeDriver: true }),
+    ]).start();
+    Animated.sequence([
+      Animated.timing(blink, { toValue: 1, duration: 75, useNativeDriver: true }),
+      Animated.timing(blink, { toValue: 0, duration: 125, useNativeDriver: true }),
+    ]).start();
   };
 
-  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['11deg', '-10deg'] });
   const lift = turn.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
+  const blinkScale = blink.interpolate({ inputRange: [0, 1], outputRange: [1, .08] });
   const cheerLift = reactionMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -7] });
   const cheerTilt = reactionMotion.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-6deg'] });
   const handOffset = handsUp.interpolate({ inputRange: [0, 1], outputRange: [52, 0] });
@@ -115,21 +119,26 @@ export function TravelCollage({ passwordVisible = false, focusedField = null, fi
           <View pointerEvents="none" style={styles.stamp} aria-hidden><Text style={styles.stampText}>✦</Text></View>
         </>
       ) : null}
-      <Animated.View style={[styles.stickerPosition, compact && styles.compactStickerPosition, { transform: [{ translateY: lift }, { translateY: cheerLift }, { translateX: shake }, { rotate }, { rotate: cheerTilt }] }]}>
+      <Animated.View style={[styles.stickerPosition, compact && styles.compactStickerPosition, { transform: [{ translateY: lift }, { translateY: cheerLift }, { translateX: shake }, { rotate: cheerTilt }] }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Mascote do Memora. Toque para mudar a expressão."
+          accessibilityLabel="Balãozinho de lembrança do Memora. Toque para mudar a expressão."
           onPress={reactToTap}
           onPressIn={(event) => look(event.nativeEvent.locationX)}
           onTouchMove={(event) => look(event.nativeEvent.locationX)}
           style={({ pressed }) => [styles.sticker, compact && styles.compactSticker, pressed && styles.stickerPressed]}
         >
+          <Svg width={compact ? 96 : 90} height={compact ? 96 : 90} viewBox="0 0 100 100" style={[styles.bubble, compact && styles.compactBubble]} pointerEvents="none" aria-hidden>
+            <Path d="M27 74A17 17 0 0 1 10 57A17 17 0 0 1 19 35A17 17 0 0 1 42 19A17 17 0 0 1 65 19A17 17 0 0 1 88 35A17 17 0 0 1 90 59A17 17 0 0 1 73 76A17 17 0 0 1 50 82A17 17 0 0 1 27 74Z" fill={colors.white} stroke={colors.ink} strokeWidth={2.2} strokeLinejoin="round" />
+            <Circle cx={21} cy={81} r={3.5} fill={colors.white} stroke={colors.ink} strokeWidth={1.6} />
+            <Circle cx={13} cy={89} r={1.7} fill={colors.white} stroke={colors.ink} strokeWidth={1.2} />
+          </Svg>
           <View style={styles.face} pointerEvents="none" aria-hidden>
             <View style={styles.eyes}>
               {[0, 1].map((eye) => (
-                <View key={eye} style={styles.eye}>
+                <Animated.View key={eye} style={[styles.eye, { transform: [{ scaleY: blinkScale }] }]}>
                   <Animated.View style={[styles.pupil, { transform: [{ translateX: gaze }, { translateY: gazeY }] }]} />
-                </View>
+                </Animated.View>
               ))}
             </View>
             {[0, 1].map((hand) => (
@@ -144,11 +153,19 @@ export function TravelCollage({ passwordVisible = false, focusedField = null, fi
                 aria-hidden
               >
                 <Svg width={50} height={52} viewBox="0 0 48 52">
-                  <Path d="M8 28V17a3 3 0 0 1 6 0v7V10a3 3 0 0 1 6 0v14V7a3 3 0 0 1 6 0v17V9a3 3 0 0 1 6 0v18l4-4a3 3 0 0 1 5 3l-6 15a10 10 0 0 1-9 7h-5A13 13 0 0 1 8 35v-7" fill={colors.lime} stroke={colors.ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+                  <Path d="M8 28V17a3 3 0 0 1 6 0v7V10a3 3 0 0 1 6 0v14V7a3 3 0 0 1 6 0v17V9a3 3 0 0 1 6 0v18l4-4a3 3 0 0 1 5 3l-6 15a10 10 0 0 1-9 7h-5A13 13 0 0 1 8 35v-7" fill={colors.white} stroke={colors.ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
                 </Svg>
               </Animated.View>
             ))}
-            <View style={[styles.mouth, (smiling || reaction === 'success') && styles.smile, reaction === 'error' && styles.frown]} />
+            <Svg width={20} height={12} viewBox="0 0 20 12" style={styles.mouth} pointerEvents="none" aria-hidden>
+              <Path
+                d={reaction === 'error' ? 'M2 10Q10 2 18 10' : 'M2 2Q10 10 18 2'}
+                fill="none"
+                stroke={colors.ink}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+              />
+            </Svg>
           </View>
         </Pressable>
       </Animated.View>
@@ -158,7 +175,7 @@ export function TravelCollage({ passwordVisible = false, focusedField = null, fi
 
 const styles = StyleSheet.create({
   scene: { width: '100%', maxWidth: 355, height: 184, alignSelf: 'center' },
-  compactScene: { width: 78, height: 70, alignSelf: 'auto', transform: [{ translateX: -5 }] },
+  compactScene: { width: 92, height: 96, alignSelf: 'auto', transform: [{ translateX: -5 }] },
   offset: { position: 'absolute', top: 21, bottom: 18, left: '11%', right: '14%', backgroundColor: colors.lavender, borderWidth: 1, borderColor: colors.ink, borderRadius: 9, transform: [{ rotate: '8deg' }] },
   print: { position: 'absolute', top: 17, bottom: 15, left: '8%', right: '19%', padding: 7, paddingBottom: 16, backgroundColor: '#FFFCF1', transform: [{ rotate: '-7deg' }], borderWidth: 1, borderColor: colors.ink },
   landscape: { flex: 1, backgroundColor: '#B899F3', overflow: 'hidden' },
@@ -174,8 +191,10 @@ const styles = StyleSheet.create({
   sparkText: { color: colors.mustard, fontSize: 31 },
   stickerPosition: { position: 'absolute', right: '3%', bottom: 7 },
   compactStickerPosition: { right: 0, bottom: 0 },
-  sticker: { width: 90, height: 71, borderWidth: 2, borderColor: colors.ink, borderTopLeftRadius: 38, borderTopRightRadius: 26, borderBottomRightRadius: 35, borderBottomLeftRadius: 24, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
-  compactSticker: { width: 78, height: 68, borderTopLeftRadius: 34, borderTopRightRadius: 25, borderBottomRightRadius: 31, borderBottomLeftRadius: 24 },
+  sticker: { width: 90, height: 90, alignItems: 'center', justifyContent: 'center' },
+  compactSticker: { width: 92, height: 96 },
+  bubble: { position: 'absolute', left: 0, top: 0 },
+  compactBubble: { left: -2 },
   stickerPressed: { transform: [{ scale: 0.95 }] },
   face: { alignItems: 'center', gap: 4, position: 'relative' },
   eyes: { flexDirection: 'row', gap: 2 },
@@ -184,7 +203,5 @@ const styles = StyleSheet.create({
   hand: { position: 'absolute', top: -12, width: 50, height: 52, zIndex: 1 },
   leftHand: { left: -9 },
   rightHand: { right: -9 },
-  mouth: { width: 12, height: 4, borderBottomWidth: 2, borderBottomColor: colors.ink },
-  smile: { height: 8, borderBottomLeftRadius: 7, borderBottomRightRadius: 7, borderWidth: 2, borderTopWidth: 0, borderColor: colors.ink },
-  frown: { height: 7, borderBottomWidth: 0, borderTopWidth: 2, borderTopColor: colors.ink, borderTopLeftRadius: 7, borderTopRightRadius: 7 },
+  mouth: { marginTop: 1 },
 });

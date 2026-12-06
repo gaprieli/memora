@@ -1,7 +1,8 @@
 import { AccessibleText as Text } from '../../components/AccessibleText';
-import React, { useState } from 'react';
-import { Pressable, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View  } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { PasswordEye } from '../../components/PasswordEye';
 import { FormField, PrimaryButton } from '../../components';
@@ -31,6 +32,14 @@ export function LoginScreen({ navigation, route }: Props) {
   const [cursorPosition, setCursorPosition] = useState(0);
   const [brandNameLayout, setBrandNameLayout] = useState<{ x: number; width: number }>();
   const [descriptorNaturalWidth, setDescriptorNaturalWidth] = useState<number>();
+  const [mascotResetKey, setMascotResetKey] = useState(0);
+
+  useFocusEffect(useCallback(() => {
+    setLoginReaction(null);
+    setShowPassword(false);
+    setFocusedField(null);
+    setMascotResetKey((current) => current + 1);
+  }, []));
 
   const submit = async () => {
     if (!isValidEmail(identifier) || !password) {
@@ -87,7 +96,7 @@ export function LoginScreen({ navigation, route }: Props) {
               <View style={styles.form}>
                 <View style={styles.formHeading}>
                   <Text accessibilityRole="header" style={styles.title}>Entre no Memora</Text>
-                  {!highContrast ? <TravelCollage compact passwordVisible={showPassword} focusedField={focusedField} fieldDirection="below" reaction={loginReaction} cursorPosition={cursorPosition} /> : null}
+                  {!highContrast ? <TravelCollage key={mascotResetKey} compact passwordVisible={showPassword} focusedField={focusedField} fieldDirection="below" reaction={loginReaction} cursorPosition={cursorPosition} /> : null}
                 </View>
                 <FormField label="E-mail" value={identifier} onChangeText={(value) => { setIdentifier(value); setCursorPosition(value.length); if (loginReaction === 'error') setLoginReaction(null); }} onSelectionChange={(event) => setCursorPosition(event.nativeEvent.selection.start)} onFocus={() => { setFocusedField('email'); setCursorPosition(identifier.length); }} onBlur={() => setFocusedField(null)} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="email@exemplo.com" />
                 <View style={styles.passwordRow}>
