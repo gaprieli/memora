@@ -1,8 +1,8 @@
 import { ProfileIdentityCard } from '../../components/ProfileIdentityCard';
 import { AccessibleText as Text } from '../../components/AccessibleText';
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Image, Modal, ScrollView, StyleSheet, View  } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { EmptyScrapbook, LoadingScrapbook, MemoryCard, MemorySearchFilters, ScrapbookScreen, SecondaryButton } from '../../components';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,6 +19,11 @@ export function ProfileScreen() {
   const [startDate, setStartDate] = useState(''); const [endDate, setEndDate] = useState(''); const [rating, setRating] = useState<number | null>(null);
   const { memories, totalCount, loading, error, hasMore, loadingMore, loadMore, loadMoreError, retry } = usePaginatedUserMemories(account?.uid, account?.uid);
   const { followers, following, followerCount, followingCount } = useProfileConnections(account?.uid);
+  const hasFocusedProfile = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (hasFocusedProfile.current) retry();
+    hasFocusedProfile.current = true;
+  }, [retry]));
   const filtered = React.useMemo(() => filterMemories(memories, { search, startDate, endDate, rating, includeAuthor: false, includeDate: false, includePlace: true }), [memories, search, startDate, endDate, rating]);
   const hasFilters = Boolean(search.trim() || startDate || endDate || rating !== null);
   if (!account) return null;

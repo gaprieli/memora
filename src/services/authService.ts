@@ -33,7 +33,8 @@ export interface TravelerRegistration {
 }
 
 export interface CompanyRegistration {
-  name: string; username: string; cnpj: string; email: string; password: string; phone: string; address: string; birthDate: string;
+  name: string; username: string; cnpj: string; email: string; password: string; phone: string; address: string;
+  country: string; state: string; city: string; birthDate: string;
 }
 
 export async function login(email: string, password: string): Promise<void> {
@@ -85,7 +86,7 @@ export async function registerTraveler(input: TravelerRegistration): Promise<boo
       username, bio: input.bio.trim(), birthDate: input.birthDate, photoUrl: input.photoUrl, emailVerificationRequired: true,
       status: 'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
-    batch.set(doc(db, 'publicProfiles', credential.user.uid), { uid: credential.user.uid, name: input.name.trim(), username, photoUrl: input.photoUrl, bio: input.bio.trim(), role: 'user' });
+    batch.set(doc(db, 'publicProfiles', credential.user.uid), { uid: credential.user.uid, name: input.name.trim(), username, photoUrl: input.photoUrl, bio: input.bio.trim(), role: 'user', status: 'active' });
     await batch.commit();
   } catch (error) {
     await deleteUser(credential.user).catch(() => undefined);
@@ -112,10 +113,11 @@ export async function registerCompany(input: CompanyRegistration): Promise<boole
     });
     batch.set(doc(db, 'companies', credential.user.uid), {
       name: input.name.trim(), username, cnpj: input.cnpj, email: input.email.trim().toLowerCase(),
-      phone: input.phone.trim(), address: input.address.trim(), status: 'approved',
+      phone: input.phone.trim(), address: input.address.trim(), country: input.country.trim(),
+      state: input.state.trim(), city: input.city.trim(), status: 'approved',
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
-    batch.set(doc(db, 'publicProfiles', credential.user.uid), { uid: credential.user.uid, name: input.name.trim(), username, photoUrl: '', bio: '', role: 'company' });
+    batch.set(doc(db, 'publicProfiles', credential.user.uid), { uid: credential.user.uid, name: input.name.trim(), username, photoUrl: '', bio: '', role: 'company', status: 'active' });
     await batch.commit();
   } catch (error) {
     await deleteUser(credential.user).catch(() => undefined);

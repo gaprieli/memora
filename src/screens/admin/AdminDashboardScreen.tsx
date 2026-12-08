@@ -5,7 +5,7 @@ import { Pressable, Alert, ScrollView, StyleSheet, View  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { EmptyScrapbook, JournalHeader, LoadingScrapbook, OptionChips, PaperCard, PostageStamp, ScrapbookScreen, SecondaryButton, TravelStamp } from '../../components';
-import { setCompanyStatus, setUserBlocked, subscribeCompanies, subscribeUsers } from '../../services/adminService';
+import { setCompanyStatus, setUserBlocked, subscribeCompanies, subscribeUsers, syncPublicProfilesWithUsers } from '../../services/adminService';
 import { setMemoryModeration, subscribeAllMemories } from '../../services/memoryService';
 import { addBlockedWord, countMemoryReports, removeBlockedWord, subscribeBlockedWords, type BlockedWord } from '../../services/moderationService';
 import { DEFAULT_BLOCKED_WORD_COUNTS, DEFAULT_BLOCKED_WORDS } from '../../utils/contentFilter';
@@ -32,7 +32,11 @@ export function AdminDashboardScreen() {
     const fail = (subscriptionError: Error) => { setError(friendlyFirebaseError(subscriptionError)); setLoading(false); };
     const done = () => { setLoading(false); setError(null); };
     const unsubscribers = [
-      subscribeUsers((items) => { setUsers(items); done(); }, fail),
+      subscribeUsers((items) => {
+        setUsers(items);
+        syncPublicProfilesWithUsers(items).catch(fail);
+        done();
+      }, fail),
       subscribeCompanies((items) => { setCompanies(items); done(); }, fail),
       subscribeAllPlaces((items) => { setPlaces(items); done(); }, fail),
       subscribeAllMemories((items) => { setMemories(items); done(); items.forEach((memory) => countMemoryReports(memory.id).then((count) => setReportCounts((old) => ({ ...old, [memory.id]: count }))).catch(() => undefined)); }, fail),

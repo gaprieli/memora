@@ -25,9 +25,9 @@ export function EditProfileScreen() {
     try {
       const normalizedUsername = normalizeUsername(username);
       if (normalizedUsername !== normalizeUsername(account.username) && !(await isUsernameAvailable(normalizedUsername, account.uid))) return Alert.alert('Nome de usuário indisponível', 'Escolha outro nome de usuário e tente novamente.');
-      if (account.role === 'company') { const photoUrl = photo ? await uploadImage(photo.base64) : account.photoUrl; await updateCompanyProfile(account.uid, { name, username: normalizedUsername, cnpj, phone, address, photoUrl }); }
+      if (account.role === 'company') { const photoUrl = photo ? await uploadImage(photo.base64, photo.mimeType) : account.photoUrl; await updateCompanyProfile(account.uid, { name, username: normalizedUsername, cnpj, phone, address, photoUrl }); }
       else {
-        const photoUrl = photo ? await uploadImage(photo.base64) : account.photoUrl;
+        const photoUrl = photo ? await uploadImage(photo.base64, photo.mimeType) : account.photoUrl;
         await updateTravelerProfile(account.uid, { name, username: normalizedUsername, bio, birthDate, photoUrl });
       }
       await refreshAccount(); navigation.goBack();

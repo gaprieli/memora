@@ -43,10 +43,12 @@ export function MemorySearchFilters({
   searchPlaceholder,
 }: MemorySearchFiltersProps) {
   const { highlightFocus } = useAccessibility();
+  const [expanded, setExpanded] = useState(false);
   const [datePicker, setDatePicker] = useState<'start' | 'end' | null>(null);
   const [ratingPickerVisible, setRatingPickerVisible] = useState(false);
   const selectedRating = ratingOptions.find((option) => option.value === rating) ?? ratingOptions[0];
   const hasFilters = Boolean(search.trim() || startDate || endDate || rating !== null);
+  const activeFilterCount = [search.trim(), startDate, endDate, rating !== null].filter(Boolean).length;
   const datePickerValue = datePicker === 'start' && startDate
     ? new Date(`${startDate}T12:00:00`)
     : datePicker === 'end' && endDate
@@ -69,37 +71,54 @@ export function MemorySearchFilters({
 
   return (
     <View style={styles.panel}>
-      <FormField label={searchLabel} value={search} onChangeText={onSearchChange} placeholder={searchPlaceholder} autoCapitalize="none" returnKeyType="search" />
-      <View style={styles.field}>
-        <Text style={styles.label}>Número de estrelas</Text>
-        <Pressable
-          onPress={() => setRatingPickerVisible(true)}
-          style={styles.selectButton}
-          accessibilityRole="button"
-          accessibilityLabel={`Filtrar por estrelas: ${selectedRating.label}`}
-        >
-          <Text style={styles.selectValue}>{selectedRating.label}</Text>
-          <Text style={styles.selectChevron}>⌄</Text>
-        </Pressable>
-      </View>
-      <View style={styles.field}>
-        <Text style={styles.label}>Período da viagem</Text>
-        <View style={styles.dateRange}>
-          <View style={styles.dateField}>
-            <Text style={styles.dateLabel}>De</Text>
-            <Pressable onPress={() => setDatePicker('start')} style={[styles.dateButton, highlightFocus && Boolean(startDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(startDate) }} accessibilityLabel={`Data inicial: ${startDate ? formatDate(startDate) : 'qualquer data'}`}>
-              <Text style={styles.dateButtonText}>{startDate ? formatDate(startDate) : 'Qualquer data'}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.dateField}>
-            <Text style={styles.dateLabel}>Até</Text>
-            <Pressable onPress={() => setDatePicker('end')} style={[styles.dateButton, highlightFocus && Boolean(endDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(endDate) }} accessibilityLabel={`Data final: ${endDate ? formatDate(endDate) : 'qualquer data'}`}>
-              <Text style={styles.dateButtonText}>{endDate ? formatDate(endDate) : 'Qualquer data'}</Text>
-            </Pressable>
-          </View>
+      <Pressable
+        onPress={() => setExpanded((current) => !current)}
+        style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={expanded ? 'Recolher pesquisa e filtros' : 'Abrir pesquisa e filtros'}
+      >
+        <View style={styles.toggleCopy}>
+          <Text style={styles.toggleTitle}>Pesquisar e filtrar</Text>
+          {activeFilterCount > 0 ? <Text style={styles.activeFilters}>{`${activeFilterCount} filtro${activeFilterCount === 1 ? '' : 's'} ativo${activeFilterCount === 1 ? '' : 's'}`}</Text> : null}
         </View>
-      </View>
-      {hasFilters ? <SecondaryButton label="Limpar filtros" onPress={clearFilters} /> : null}
+        <Text style={styles.toggleChevron}>{expanded ? '⌃' : '⌄'}</Text>
+      </Pressable>
+      {expanded ? (
+        <View style={styles.filters}>
+          <FormField label={searchLabel} value={search} onChangeText={onSearchChange} placeholder={searchPlaceholder} autoCapitalize="none" returnKeyType="search" />
+          <View style={styles.field}>
+            <Text style={styles.label}>Número de estrelas</Text>
+            <Pressable
+              onPress={() => setRatingPickerVisible(true)}
+              style={styles.selectButton}
+              accessibilityRole="button"
+              accessibilityLabel={`Filtrar por estrelas: ${selectedRating.label}`}
+            >
+              <Text style={styles.selectValue}>{selectedRating.label}</Text>
+              <Text style={styles.selectChevron}>⌄</Text>
+            </Pressable>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Período da viagem</Text>
+            <View style={styles.dateRange}>
+              <View style={styles.dateField}>
+                <Text style={styles.dateLabel}>De</Text>
+                <Pressable onPress={() => setDatePicker('start')} style={[styles.dateButton, highlightFocus && Boolean(startDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(startDate) }} accessibilityLabel={`Data inicial: ${startDate ? formatDate(startDate) : 'qualquer data'}`}>
+                  <Text style={styles.dateButtonText}>{startDate ? formatDate(startDate) : 'Qualquer data'}</Text>
+                </Pressable>
+              </View>
+              <View style={styles.dateField}>
+                <Text style={styles.dateLabel}>Até</Text>
+                <Pressable onPress={() => setDatePicker('end')} style={[styles.dateButton, highlightFocus && Boolean(endDate) && styles.filterSelectionHighlighted]} accessibilityRole="button" accessibilityState={{ selected: Boolean(endDate) }} accessibilityLabel={`Data final: ${endDate ? formatDate(endDate) : 'qualquer data'}`}>
+                  <Text style={styles.dateButtonText}>{endDate ? formatDate(endDate) : 'Qualquer data'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+          {hasFilters ? <SecondaryButton label="Limpar filtros" onPress={clearFilters} /> : null}
+        </View>
+      ) : null}
       <DateTimePickerModal
         isVisible={datePicker !== null}
         mode="date"
@@ -138,7 +157,14 @@ export function MemorySearchFilters({
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.paperLight, borderColor: colors.line, borderWidth: 1, borderRadius: 12 },
+  panel: { backgroundColor: colors.paperLight, borderColor: colors.line, borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  toggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  togglePressed: { backgroundColor: colors.sage },
+  toggleCopy: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  toggleTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  activeFilters: { color: colors.mossDark, fontSize: 12, fontWeight: '700' },
+  toggleChevron: { marginLeft: spacing.md, color: colors.mossDark, fontSize: 20, fontWeight: '800' },
+  filters: { gap: spacing.md, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   field: { gap: spacing.sm },
   label: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   dateLabel: { color: colors.inkSoft, fontSize: 12, fontWeight: '700' },

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AdultBirthDateField, FormField, JournalHeader, PaperCard, PasswordEye, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
+import { AdultBirthDateField, FormField, GeographicSelector, JournalHeader, PaperCard, PasswordEye, PrimaryButton, ScrapbookScreen, SecondaryButton } from '../../components';
 import { isEmailAvailable, registerCompany } from '../../services/authService';
 import type { AuthStackParamList } from '../../types';
 import { friendlyFirebaseError } from '../../utils/firebaseErrors';
@@ -16,17 +16,18 @@ export function CompanyRegisterScreen({ navigation }: Props) {
   const [email, setEmail] = useState(''); const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [address, setAddress] = useState(''); const [password, setPassword] = useState('');
+  const [country, setCountry] = useState(''); const [state, setState] = useState(''); const [city, setCity] = useState('');
   const [confirm, setConfirm] = useState(''); const [showPassword, setShowPassword] = useState(false); const [showConfirm, setShowConfirm] = useState(false); const [loading, setLoading] = useState(false);
   const [emailChecking, setEmailChecking] = useState(false); const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null);
   const credentialsValid = isValidEmail(email) && password.length >= 6 && password === confirm;
-  const valid = useMemo(() => name.trim().length >= 2 && usernameAvailable === true && isAdultBirthDate(birthDate) && isValidCnpj(cnpj) && phone.trim().length >= 8 && address.trim().length >= 5, [name, usernameAvailable, birthDate, cnpj, phone, address]);
+  const valid = useMemo(() => name.trim().length >= 2 && usernameAvailable === true && isAdultBirthDate(birthDate) && isValidCnpj(cnpj) && phone.trim().length >= 8 && address.trim().length >= 5 && country.trim().length >= 2 && state.trim().length >= 2 && city.trim().length >= 2, [name, usernameAvailable, birthDate, cnpj, phone, address, country, state, city]);
   const usernameError = username ? usernameValidationError(username) : null;
   useEffect(() => { setUsernameAvailable(null); if (!username || usernameError) return; const timer = setTimeout(() => isUsernameAvailable(username).then(setUsernameAvailable).catch(() => setUsernameAvailable(null)), 350); return () => clearTimeout(timer); }, [username, usernameError]);
 
   const submit = async () => {
     if (!valid) return Alert.alert('Revise o cadastro', 'Preencha todos os dados, tenha pelo menos 18 anos, informe 14 dígitos do CNPJ e confirme a senha.');
     setLoading(true);
-    try { const verificationEmailSent = await registerCompany({ name, username: normalizeUsername(username), cnpj: onlyDigits(cnpj), email, phone, address, password, birthDate }); navigation.navigate('EmailSent', { email: email.trim().toLowerCase(), verificationEmailSent }); }
+    try { const verificationEmailSent = await registerCompany({ name, username: normalizeUsername(username), cnpj: onlyDigits(cnpj), email, phone, address, country, state, city, password, birthDate }); navigation.navigate('EmailSent', { email: email.trim().toLowerCase(), verificationEmailSent }); }
     catch (error) { Alert.alert('Não foi possível criar a empresa', friendlyFirebaseError(error)); }
     finally { setLoading(false); }
   };
@@ -55,6 +56,7 @@ export function CompanyRegisterScreen({ navigation }: Props) {
         <FormField label="CNPJ *" value={cnpj} onChangeText={setCnpj} keyboardType="number-pad" />
         <FormField label="Telefone *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <FormField label="Endereço *" value={address} onChangeText={setAddress} multiline />
+        <GeographicSelector country={country} state={state} city={city} onCountry={setCountry} onState={setState} onCity={setCity} />
         <PrimaryButton label="Enviar cadastro" onPress={submit} loading={loading} disabled={!valid} />
         <SecondaryButton label="Voltar à etapa anterior" onPress={() => setStep(1)} disabled={loading} />
         </>}

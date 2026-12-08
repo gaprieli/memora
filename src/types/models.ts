@@ -15,6 +15,7 @@ export interface UserProfile {
 
 export interface Company {
   uid: string; name: string; username: string; cnpj: string; email: string; phone: string; address: string;
+  country?: string; state?: string; city?: string;
   status: CompanyStatus; createdAt?: Timestamp | null; updatedAt?: Timestamp | null;
 }
 
@@ -45,7 +46,7 @@ export interface PlaceInput {
 }
 
 export type AppAccount = UserProfile & { company?: Company | null };
-export interface PublicProfile { uid: string; name: string; username: string; photoUrl: string; bio: string; role: UserRole; }
+export interface PublicProfile { uid: string; name: string; username: string; photoUrl: string; bio: string; role: UserRole; status?: AccountStatus; }
 
 export interface Comment {
   id: string; memoryId: string; memoryOwnerId: string; authorId: string; authorUsername: string;

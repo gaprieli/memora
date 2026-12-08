@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { deleteAccountData } = require('../functions/accountCleanup');
+const { deleteAccountData, deletePublicProfile } = require('../functions/accountCleanup');
 
 class FakeReference {
   constructor(store, path) { this.store = store; this.path = path; }
@@ -94,4 +94,19 @@ test('remove o perfil e dados relacionados, mas preserva conteúdo de outras con
   for (const path of ['users/other', 'usernames/outra', 'memories/other', 'places/other-place', 'comments/other']) {
     assert.equal(db.store.has(path), true, `${path} should be preserved`);
   }
+});
+
+test('remove o perfil público quando o documento de usuário é apagado diretamente', async () => {
+  let deletedPath;
+  const db = {
+    collection: (name) => ({
+      doc: (uid) => ({
+        delete: async () => { deletedPath = `${name}/${uid}`; },
+      }),
+    }),
+  };
+
+  await deletePublicProfile(db, 'deleted-user');
+
+  assert.equal(deletedPath, 'publicProfiles/deleted-user');
 });

@@ -33,12 +33,33 @@ export function ExploreScreen() {
   const filtered = useMemo(() => {
     const matchingPlaces = places.filter((place) => !term || normalizeSearchText(`${place.name} ${place.city} ${place.state} ${place.country ?? ''} ${place.location}`).includes(term));
     const matchingMemories = memories.filter((memory) => !term || normalizeSearchText(`${memory.title} ${memory.authorName} ${memory.authorUsername} ${memory.placeName} ${memory.story} ${memory.travelDate}`).includes(term));
-    const matchingProfiles = profiles.filter((profile) => !term || normalizeSearchText(`${profile.name} ${profile.username} ${profile.bio}`).includes(term));
-    return { matchingPlaces, matchingMemories, matchingProfiles };
+    const matchingProfiles = profiles.filter((profile) =>
+      (profile.role === 'user' || profile.role === 'company')
+      && (!term || normalizeSearchText(`${profile.name} ${profile.username} ${profile.bio}`).includes(term)),
+    );
+    return {
+      matchingPlaces,
+      matchingMemories,
+      matchingTravelers: matchingProfiles.filter((profile) => profile.role === 'user'),
+      matchingCompanies: matchingProfiles.filter((profile) => profile.role === 'company'),
+    };
   }, [memories, places, profiles, term]);
   const loading = placesLoading || memoriesLoading || profilesLoading;
   const error = placesError || memoriesError || profilesError;
-  const hasResults = filtered.matchingPlaces.length > 0 || filtered.matchingMemories.length > 0 || filtered.matchingProfiles.length > 0;
+  const hasResults = filtered.matchingPlaces.length > 0 || filtered.matchingMemories.length > 0
+    || filtered.matchingTravelers.length > 0 || filtered.matchingCompanies.length > 0;
+
+  const renderProfiles = (items: typeof filtered.matchingTravelers) => items.slice(0, term ? 12 : 4).map((profile) => (
+    <Pressable key={profile.uid} onPress={() => navigation.navigate('PublicProfile', { userId: profile.uid })} style={({ pressed }) => [styles.profileRow, pressed && styles.rowPressed]} accessibilityRole="button">
+      {profile.photoUrl ? <Image source={{ uri: profile.photoUrl }} style={styles.profilePhoto} /> : <View style={[styles.profilePhoto, styles.profileFallback]}><Text style={styles.profileInitials}>{initials(profile.name)}</Text></View>}
+      <View style={styles.profileCopy}>
+        <Text style={styles.profileName}>{profile.name}</Text>
+        <Text style={styles.profileUsername}>@{profile.username}</Text>
+        {profile.bio ? <Text style={styles.profileBio} numberOfLines={2}>{profile.bio}</Text> : null}
+      </View>
+      <Text style={styles.profileArrow}>›</Text>
+    </Pressable>
+  ));
 
   return (
     <ScrapbookScreen keyboard>
@@ -52,19 +73,13 @@ export function ExploreScreen() {
       ) : !hasResults ? (
         <EmptyScrapbook title="Nada por aqui ainda" message={term ? 'Tente outra palavra ou procure por um destino diferente.' : 'Novos destinos e histórias aparecerão aqui em breve.'} />
       ) : <>
-        {filtered.matchingProfiles.length ? <>
-          <SectionHeading title={term ? 'Pessoas' : 'Viajantes da comunidade'} count={filtered.matchingProfiles.length} />
-          {filtered.matchingProfiles.slice(0, term ? 12 : 4).map((profile) => (
-            <Pressable key={profile.uid} onPress={() => navigation.navigate('PublicProfile', { userId: profile.uid })} style={({ pressed }) => [styles.profileRow, pressed && styles.rowPressed]} accessibilityRole="button">
-                {profile.photoUrl ? <Image source={{ uri: profile.photoUrl }} style={styles.profilePhoto} /> : <View style={[styles.profilePhoto, styles.profileFallback]}><Text style={styles.profileInitials}>{initials(profile.name)}</Text></View>}
-                <View style={styles.profileCopy}>
-                  <Text style={styles.profileName}>{profile.name}</Text>
-                  <Text style={styles.profileUsername}>@{profile.username}</Text>
-                  {profile.bio ? <Text style={styles.profileBio} numberOfLines={2}>{profile.bio}</Text> : null}
-                </View>
-                <Text style={styles.profileArrow}>›</Text>
-            </Pressable>
-          ))}
+        {filtered.matchingTravelers.length ? <>
+          <SectionHeading title={term ? 'Viajantes' : 'Viajantes da comunidade'} count={filtered.matchingTravelers.length} />
+          {renderProfiles(filtered.matchingTravelers)}
+        </> : null}
+        {filtered.matchingCompanies.length ? <>
+          <SectionHeading title={term ? 'Empresas' : 'Empresas da comunidade'} count={filtered.matchingCompanies.length} />
+          {renderProfiles(filtered.matchingCompanies)}
         </> : null}
         {filtered.matchingPlaces.length ? <>
           <SectionHeading title={term ? 'Lugares' : 'Destinos para explorar'} count={filtered.matchingPlaces.length} />

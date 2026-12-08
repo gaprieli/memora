@@ -47,13 +47,18 @@ test('exige 18 anos completos e rejeita datas inválidas ou futuras', () => {
 });
 
 test('bloqueia termos padrão em português e inglês e termos personalizados', () => {
-  assert.ok(contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.en >= 300);
-  assert.ok(contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.pt >= 300);
+  assert.ok(contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.en > 0 && contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.en < 50);
+  assert.ok(contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.pt > 0 && contentFilter.DEFAULT_BLOCKED_WORD_COUNTS.pt < 50);
   assert.equal(contentFilter.containsBlockedWord('texto com merdá no meio', []), true);
   assert.equal(contentFilter.containsBlockedWord('this is FUCK!', []), true);
   assert.equal(contentFilter.containsBlockedWord('comentário com termo especial', ['termo especial']), true);
   assert.equal(contentFilter.containsBlockedWord('sh1t com sinais', []), true);
   assert.equal(contentFilter.containsBlockedWord('sh1t!', []), true);
   assert.equal(contentFilter.containsBlockedWord('f.u.c.k com sinais', []), true);
+  assert.equal(contentFilter.containsBlockedWord('Esse lugar é uma merda.', []), true);
+  assert.equal(contentFilter.containsBlockedWord('mais opções para viajar', []), false);
+  assert.equal(contentFilter.containsBlockedWord('A pessoa é gay e o céu está preto.', []), false);
+  assert.equal(contentFilter.containsBlockedWord('Viajamos no verão, havia mais opções, amigos; por favor, boa noite.', []), false);
+  assert.equal(contentFilter.containsBlockedWord('a estadia tinha tudo para ser incrível. Hotel à beira-mar, vista linda e som das ondas. mas o quarto estava com cheiro ruim e o chuveiro não funcionava. pelo menos a praia era maravilhosa!', []), false);
   assert.equal(contentFilter.containsBlockedWord('classico e agradável', []), false);
 });

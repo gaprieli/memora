@@ -25,11 +25,15 @@ export async function findUsersByUsername(value: string): Promise<PublicProfile[
   const term = normalizeUsername(value);
   if (!term) return [];
   const snapshot = await getDocs(query(collection(db, 'publicProfiles'), where('username', '>=', term), where('username', '<=', `${term}\uf8ff`), limit(6)));
-  const usernameMatches = snapshot.docs.map((item) => ({ uid: item.id, ...item.data() } as PublicProfile));
+  const usernameMatches = snapshot.docs
+    .map((item) => ({ uid: item.id, ...item.data() } as PublicProfile))
+    .filter((profile) => profile.status !== 'blocked');
   if (usernameMatches.length >= 6) return usernameMatches;
   const profiles = await getDocs(collection(db, 'publicProfiles'));
-  const matches = profiles.docs
+  const activeProfiles = profiles.docs
     .map((item) => ({ uid: item.id, ...item.data() } as PublicProfile))
+    .filter((profile) => profile.status !== 'blocked');
+  const matches = activeProfiles
     .filter((profile) => normalizeUsername(profile.name).startsWith(term) && !usernameMatches.some((match) => match.uid === profile.uid));
   return [...usernameMatches, ...matches].slice(0, 6);
 }
@@ -39,7 +43,7 @@ export async function ensureUsername(uid: string, role: 'user' | 'company'): Pro
   const existing = await getDoc(userRef);
   const current = existing.data()?.username as string | undefined;
   if (current) {
-    await setDoc(doc(db, 'publicProfiles', uid), { uid, username: current, name: existing.data()?.name ?? current, photoUrl: existing.data()?.photoUrl ?? '', bio: existing.data()?.bio ?? '', role }, { merge: true });
+    await setDoc(doc(db, 'publicProfiles', uid), { uid, username: current, name: existing.data()?.name ?? current, photoUrl: existing.data()?.photoUrl ?? '', bio: existing.data()?.bio ?? '', role, status: 'active' }, { merge: true });
     if (role === 'company') await updateDoc(doc(db, 'companies', uid), { username: current });
     return current;
   }
@@ -53,7 +57,7 @@ export async function ensureUsername(uid: string, role: 'user' | 'company'): Pro
         transaction.set(usernameRef, { uid, role });
         transaction.update(userRef, { username: candidate });
         if (role === 'company') transaction.update(doc(db, 'companies', uid), { username: candidate });
-        transaction.set(doc(db, 'publicProfiles', uid), { uid, username: candidate, name: existing.data()?.name ?? candidate, photoUrl: existing.data()?.photoUrl ?? '', bio: existing.data()?.bio ?? '', role }, { merge: true });
+        transaction.set(doc(db, 'publicProfiles', uid), { uid, username: candidate, name: existing.data()?.name ?? candidate, photoUrl: existing.data()?.photoUrl ?? '', bio: existing.data()?.bio ?? '', role, status: 'active' }, { merge: true });
       });
       return candidate;
     } catch (error) {

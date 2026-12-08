@@ -24,7 +24,7 @@ export function PlaceFormScreen() {
     if (!account || !valid) return Alert.alert('Revise o lugar', 'Preencha todos os campos e selecione uma foto.');
     setSaving(true);
     try {
-      const finalPhotoUrl = photo ? await uploadImage(photo.base64) : photoUrl;
+      const finalPhotoUrl = photo ? await uploadImage(photo.base64, photo.mimeType) : photoUrl;
       const input: PlaceInput = { name: name.trim(), description: description.trim(), location: location.trim(), city: city.trim(), state: state.trim(), country: country.trim(), photoUrl: finalPhotoUrl };
       if (placeId) await updatePlace(placeId, input);
       else if (account.company) await createPlace(account.uid, account.company.name, account.company.status, input);

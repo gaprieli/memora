@@ -24,7 +24,7 @@ export async function updateTravelerProfile(
 ): Promise<void> {
   const previousPhotoUrl = await updateUsernameAndProfile(uid, values.username, (batch) => {
     batch.update(doc(db, 'users', uid), { name: values.name, username: values.username, bio: values.bio, birthDate: values.birthDate, photoUrl: values.photoUrl, updatedAt: serverTimestamp() });
-    batch.set(doc(db, 'publicProfiles', uid), { uid, name: values.name, username: values.username, bio: values.bio, photoUrl: values.photoUrl, role: 'user' }, { merge: true });
+    batch.set(doc(db, 'publicProfiles', uid), { uid, name: values.name, username: values.username, bio: values.bio, photoUrl: values.photoUrl, role: 'user', status: 'active' }, { merge: true });
   });
   if (previousPhotoUrl !== values.photoUrl) await syncMemoryAuthorPhotos(uid, values.photoUrl);
 }
@@ -37,7 +37,7 @@ export async function updateCompanyProfile(
   await updateUsernameAndProfile(uid, values.username, (batch) => {
     batch.update(doc(db, 'companies', uid), { ...companyValues, updatedAt: serverTimestamp() });
     batch.update(doc(db, 'users', uid), { name: values.name, username: values.username, photoUrl, updatedAt: serverTimestamp() });
-    batch.set(doc(db, 'publicProfiles', uid), { uid, name: values.name, username: values.username, photoUrl, role: 'company' }, { merge: true });
+    batch.set(doc(db, 'publicProfiles', uid), { uid, name: values.name, username: values.username, photoUrl, role: 'company', status: 'active' }, { merge: true });
   });
 }
 
@@ -76,8 +76,9 @@ async function syncMemoryAuthorPhotos(uid: string, photoUrl: string): Promise<vo
 }
 
 export async function getPublicProfile(uid: string) {
-  const snapshot = await getDoc(doc(db, 'publicProfiles', uid));
-  return snapshot.exists() ? snapshot.data() as import('../types').PublicProfile : null;
+  const profileSnapshot = await getDoc(doc(db, 'publicProfiles', uid));
+  if (!profileSnapshot.exists() || profileSnapshot.data().status === 'blocked') return null;
+  return profileSnapshot.data() as import('../types').PublicProfile;
 }
 
 export function subscribePublicProfile(
@@ -85,8 +86,20 @@ export function subscribePublicProfile(
   onData: (profile: import('../types').PublicProfile | null) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
-  return onSnapshot(doc(db, 'publicProfiles', uid), (snapshot) => {
-    onData(snapshot.exists() ? snapshot.data() as import('../types').PublicProfile : null);
+  return onSnapshot(doc(db, 'publicProfiles', uid), async (snapshot) => {
+    try {
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
+      if (snapshot.data()?.status === 'blocked') {
+        onData(null);
+        return;
+      }
+      onData(snapshot.data() as import('../types').PublicProfile);
+    } catch (error) {
+      onError(error as Error);
+    }
   }, onError);
 }
 
@@ -94,7 +107,14 @@ export function subscribePublicProfiles(
   onData: (profiles: import('../types').PublicProfile[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
-  return onSnapshot(collection(db, 'publicProfiles'), (snapshot) => {
-    onData(snapshot.docs.map((item) => item.data() as import('../types').PublicProfile));
+  return onSnapshot(collection(db, 'publicProfiles'), async (snapshot) => {
+    try {
+      const profiles = snapshot.docs
+        .map((item) => item.data() as import('../types').PublicProfile)
+        .filter((profile) => profile.status !== 'blocked');
+      onData(profiles);
+    } catch (error) {
+      onError(error as Error);
+    }
   }, onError);
 }

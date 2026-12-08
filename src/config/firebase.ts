@@ -1,10 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import type { Auth } from 'firebase/auth';
+import type { Auth, Persistence, ReactNativeAsyncStorage } from 'firebase/auth';
 import { getAuth, initializeAuth } from 'firebase/auth';
-// O Firebase expõe esta função apenas pela condição de pacote "react-native".
-// @ts-expect-error O arquivo de tipos genérico do pacote não inclui a exportação condicional.
-import { getReactNativePersistence } from '@firebase/auth';
+import * as firebaseAuth from '@firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import {
   FIREBASE_API_KEY,
@@ -14,6 +12,10 @@ import {
   FIREBASE_PROJECT_ID,
   FIREBASE_STORAGE_BUCKET,
 } from '@env';
+
+const getReactNativePersistence = (firebaseAuth as typeof firebaseAuth & {
+  getReactNativePersistence: (storage: ReactNativeAsyncStorage) => Persistence;
+}).getReactNativePersistence;
 
 const firebaseConfig = {
   apiKey: FIREBASE_API_KEY,

@@ -1,7 +1,23 @@
 import { Profanity, profaneWords } from '@2toad/profanity';
 
-const englishWords = profaneWords.get('en') ?? [];
-const portugueseWords = profaneWords.get('pt') ?? [];
+const englishWords = [
+  'asshole', 'assholes', 'bastard', 'bastards', 'bitch', 'bitches', 'bullshit',
+  'cock', 'cocks', 'cunt', 'cunts', 'damn', 'damned', 'dick', 'dicks', 'dickhead',
+  'fuck', 'fucked', 'fucker', 'fuckers', 'fucking', 'fucks', 'motherfucker',
+  'motherfuckers', 'piss', 'pissed', 'prick', 'shit', 'shits', 'shitty', 'twat',
+].map(normalizeBlockedWord);
+const portugueseWords = [
+  'bosta', 'bostas', 'buceta', 'bucetas', 'cacete', 'caralho', 'caralhos', 'cu',
+  'cuzão', 'cuzona', 'desgraça', 'desgraçado', 'desgraçada', 'foda', 'foda-se',
+  'fodase', 'fode', 'foder', 'fodendo', 'fodido', 'fodida', 'fodidos', 'fodidas',
+  'filho da puta', 'filha da puta', 'filhos da puta', 'filhas da puta', 'merda',
+  'merdas', 'porra', 'pqp', 'puta', 'puto', 'putas', 'putos', 'vai se foder',
+  'vai tomar no cu', 'vsf',
+].map(normalizeBlockedWord);
+const dependencyWords = [
+  ...(profaneWords.get('en') ?? []),
+  ...(profaneWords.get('pt') ?? []),
+].map(normalizeBlockedWord);
 export const DEFAULT_BLOCKED_WORDS = [...new Set([...englishWords, ...portugueseWords])];
 const defaultWordSet = new Set(DEFAULT_BLOCKED_WORDS.map(normalizeBlockedWord));
 const filterCache = new Map<string, Profanity>();
@@ -64,7 +80,8 @@ function getFilter(words: readonly string[]): Profanity {
     wholeWord: true,
     unicodeWordBoundaries: false,
   });
-  filter.addWords(customWords);
+  filter.removeWords(dependencyWords);
+  filter.addWords([...DEFAULT_BLOCKED_WORDS, ...customWords]);
   if (filterCache.size >= 8) filterCache.clear();
   filterCache.set(cacheKey, filter);
   return filter;

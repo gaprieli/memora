@@ -59,4 +59,8 @@ async function deleteAccountData(db, uid) {
   await db.recursiveDelete(userRef);
 }
 
-module.exports = { deleteAccountData };
+async function deletePublicProfile(db, uid) {
+  await db.collection('publicProfiles').doc(uid).delete();
+}
+
+module.exports = { deleteAccountData, deletePublicProfile };

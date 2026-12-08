@@ -9,6 +9,8 @@ import { colors, shadows, spacing, typography } from '../theme/palette';
 import type { Memory, Place } from '../types';
 import { formatDate, initials } from '../utils/format';
 import { normalizeSearchText } from '../utils/search';
+import * as countries from 'i18n-iso-countries';
+import portugueseCountryNames from 'i18n-iso-countries/langs/pt.json';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -375,18 +377,59 @@ const styles = StyleSheet.create({
 
 interface GeographicOption { value: string; label: string; }
 
+countries.registerLocale(portugueseCountryNames);
+
+const subdivisionLabelsPt: Record<string, string> = {
+  'US-AL': 'Alabama', 'US-AK': 'Alasca', 'US-AZ': 'Arizona', 'US-AR': 'Arkansas',
+  'US-CA': 'Califórnia', 'US-CO': 'Colorado', 'US-CT': 'Connecticut', 'US-DE': 'Delaware',
+  'US-FL': 'Flórida', 'US-GA': 'Geórgia', 'US-HI': 'Havaí', 'US-ID': 'Idaho',
+  'US-IL': 'Illinois', 'US-IN': 'Indiana', 'US-IA': 'Iowa', 'US-KS': 'Kansas',
+  'US-KY': 'Kentucky', 'US-LA': 'Luisiana', 'US-ME': 'Maine', 'US-MD': 'Maryland',
+  'US-MA': 'Massachusetts', 'US-MI': 'Michigan', 'US-MN': 'Minnesota', 'US-MS': 'Mississippi',
+  'US-MO': 'Missouri', 'US-MT': 'Montana', 'US-NE': 'Nebraska', 'US-NV': 'Nevada',
+  'US-NH': 'Nova Hampshire', 'US-NJ': 'Nova Jersey', 'US-NM': 'Novo México', 'US-NY': 'Nova York',
+  'US-NC': 'Carolina do Norte', 'US-ND': 'Dakota do Norte', 'US-OH': 'Ohio',
+  'US-OK': 'Oklahoma', 'US-OR': 'Oregon', 'US-PA': 'Pensilvânia', 'US-RI': 'Rhode Island',
+  'US-SC': 'Carolina do Sul', 'US-SD': 'Dakota do Sul', 'US-TN': 'Tennessee', 'US-TX': 'Texas',
+  'US-UT': 'Utah', 'US-VT': 'Vermont', 'US-VA': 'Virgínia', 'US-WA': 'Washington',
+  'US-WV': 'Virgínia Ocidental', 'US-WI': 'Wisconsin', 'US-WY': 'Wyoming',
+  'CA-AB': 'Alberta', 'CA-BC': 'Colúmbia Britânica', 'CA-MB': 'Manitoba',
+  'CA-NB': 'Novo Brunswick', 'CA-NL': 'Terra Nova e Labrador', 'CA-NS': 'Nova Escócia',
+  'CA-NT': 'Territórios do Noroeste', 'CA-NU': 'Nunavut', 'CA-ON': 'Ontário',
+  'CA-PE': 'Ilha do Príncipe Eduardo', 'CA-QC': 'Quebeque', 'CA-SK': 'Saskatchewan',
+  'CA-YT': 'Yukon',
+  'AU-ACT': 'Território da Capital Australiana',
+  'AU-NSW': 'Nova Gales do Sul', 'AU-NT': 'Território do Norte', 'AU-QLD': 'Queensland',
+  'AU-SA': 'Austrália Meridional', 'AU-TAS': 'Tasmânia', 'AU-VIC': 'Vitória',
+  'AU-WA': 'Austrália Ocidental',
+};
+
+const subdivisionNameLabelsPt: Record<string, string> = {
+  'GB:england': 'Inglaterra', 'GB:scotland': 'Escócia', 'GB:wales': 'País de Gales',
+  'GB:northern ireland': 'Irlanda do Norte',
+};
+
 function countryNameInPortuguese(name: string, iso2: string): string {
-  const localizedName = new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(iso2.toUpperCase());
-  return localizedName && localizedName !== iso2 ? localizedName : name;
+  return countries.getName(iso2.toUpperCase(), 'pt') || name;
 }
 
-// Seletor geográfico em cascata. O catálogo é carregado da API CountriesNow para cobrir países, subdivisões e cidades.
+function stateNameInPortuguese(name: string, countryCode: string | undefined, stateCode?: string): string {
+  const country = countryCode?.toUpperCase();
+  const code = stateCode?.toUpperCase();
+  const subdivisionCode = country && code
+    ? code.startsWith(`${country}-`) ? code : `${country}-${code}`
+    : '';
+  return subdivisionLabelsPt[subdivisionCode]
+    ?? subdivisionNameLabelsPt[`${country ?? ''}:${normalizeSearchText(name)}`]
+    ?? name;
+}
+
 export function GeographicSelector({ country, state, city, onCountry, onState, onCity }: {
   country: string; state: string; city: string;
   onCountry: (value: string) => void; onState: (value: string) => void; onCity: (value: string) => void;
 }) {
   const [field, setField] = React.useState<'country' | 'state' | 'city' | null>(null);
-  const [options, setOptions] = React.useState<GeographicOption[]>([]); const [countryLabels, setCountryLabels] = React.useState<Record<string, string>>({}); const [search, setSearch] = React.useState(''); const [busy, setBusy] = React.useState(false); const [error, setError] = React.useState('');
+  const [options, setOptions] = React.useState<GeographicOption[]>([]); const [countryLabels, setCountryLabels] = React.useState<Record<string, string>>({}); const [countryCodes, setCountryCodes] = React.useState<Record<string, string>>({}); const [search, setSearch] = React.useState(''); const [busy, setBusy] = React.useState(false); const [error, setError] = React.useState('');
   const load = async (target: 'country' | 'state' | 'city') => {
     setField(target); setSearch(''); setError(''); setBusy(true); setOptions([]);
     try {
@@ -399,23 +442,30 @@ export function GeographicSelector({ country, state, city, onCountry, onState, o
       const data = payload.data;
       let nextOptions: GeographicOption[] = [];
       if (target === 'country' && Array.isArray(data)) {
-        nextOptions = data.flatMap((item: unknown) => {
+        const countryEntries = data.flatMap((item: unknown) => {
           if (!item || typeof item !== 'object') return [];
           const entry = item as Record<string, unknown>;
           if (typeof entry.country !== 'string' || typeof entry.iso2 !== 'string') return [];
-          return [{ value: entry.country, label: countryNameInPortuguese(entry.country, entry.iso2) }];
+          return [{ value: entry.country, code: entry.iso2.toUpperCase(), label: countryNameInPortuguese(entry.country, entry.iso2) }];
         });
+        nextOptions = countryEntries.map(({ value, label }) => ({ value, label }));
         setCountryLabels(Object.fromEntries(nextOptions.map(({ value, label }) => [value, label])));
+        setCountryCodes(Object.fromEntries(countryEntries.map(({ value, code }) => [value, code])));
       } else {
         const values = target === 'state' && data && typeof data === 'object' && 'states' in data
           ? data.states
           : data;
-        const names = Array.isArray(values) ? values.flatMap((item: unknown) => {
-          if (typeof item === 'string') return [item];
-          if (item && typeof item === 'object' && 'name' in item && typeof item.name === 'string') return [item.name];
+        nextOptions = Array.isArray(values) ? values.flatMap((item: unknown) => {
+          if (typeof item === 'string') {
+            return [{ value: item, label: target === 'state' ? stateNameInPortuguese(item, countryCodes[country]) : item }];
+          }
+          if (item && typeof item === 'object' && 'name' in item && typeof item.name === 'string') {
+            const name = item.name;
+            const stateCode = 'state_code' in item && typeof item.state_code === 'string' ? item.state_code : undefined;
+            return [{ value: name, label: target === 'state' ? stateNameInPortuguese(name, countryCodes[country], stateCode) : name }];
+          }
           return [];
         }) : [];
-        nextOptions = names.map((value: string) => ({ value, label: value }));
       }
       nextOptions.sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
       setOptions(nextOptions);

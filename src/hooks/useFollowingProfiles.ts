@@ -20,7 +20,14 @@ export function useFollowingProfiles(userId?: string) {
 
   const following = useMemo(() => followingIds.map((id) => profiles.find((profile) => profile.uid === id)).filter((profile) => profile !== undefined), [followingIds, profiles]);
   const suggestedProfiles = useMemo(
-    () => profiles.filter((profile) => profile.role === 'user' && profile.uid !== userId && !followingIds.includes(profile.uid)).slice(0, 6),
+    () => profiles
+      .filter((profile) =>
+        profile.status !== 'blocked'
+        && profile.role === 'user'
+        && profile.uid !== userId
+        && !followingIds.includes(profile.uid),
+      )
+      .slice(0, 6),
     [followingIds, profiles, userId],
   );
   return {

@@ -49,7 +49,11 @@ export function getUserMemoriesPage(userId: string, viewerId: string | undefined
   const baseQuery = viewerId === userId
     ? query(collection(db, 'memories'), where('userId', '==', userId))
     : query(collection(db, 'memories'), where('userId', '==', userId), where('moderationStatus', '==', 'approved'));
-  return getMemoryPage(baseQuery, cursor);
+  if (viewerId === userId) return getMemoryPage(baseQuery, cursor);
+  return getDoc(doc(db, 'publicProfiles', userId)).then((profileSnapshot) => {
+    if (profileSnapshot.data()?.status === 'blocked') return { memories: [], cursor: null, hasMore: false, totalCount: 0 };
+    return getMemoryPage(baseQuery, cursor);
+  });
 }
 
 export function getPlaceMemoriesPage(placeId: string, cursor: MemoryPageCursor | null = null): Promise<MemoryPage> {
@@ -70,8 +74,20 @@ export function subscribeUserMemories(
   const memoriesQuery = viewerId === userId
     ? query(collection(db, 'memories'), where('userId', '==', userId))
     : query(collection(db, 'memories'), where('userId', '==', userId), where('moderationStatus', '==', 'approved'));
-  return onSnapshot(memoriesQuery, (snapshot) => {
-    onData(newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
+  if (viewerId === userId) {
+    return onSnapshot(memoriesQuery, (snapshot) => {
+      onData(newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
+    }, onError);
+  }
+  return onSnapshot(memoriesQuery, async (snapshot) => {
+    try {
+      const profileSnapshot = await getDoc(doc(db, 'publicProfiles', userId));
+      onData(profileSnapshot.data()?.status === 'blocked'
+        ? []
+        : newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
+    } catch (error) {
+      onError(error as Error);
+    }
   }, onError);
 }
 
@@ -90,8 +106,16 @@ export function subscribeFeedMemories(
 ): Unsubscribe {
   return onSnapshot(
     query(collection(db, 'memories'), where('moderationStatus', '==', 'approved')),
-    (snapshot) => {
-      onData(newestFirst(snapshot.docs.map((item) => mapMemory(item.id, item.data()))));
+    async (snapshot) => {
+      try {
+        const mapped = snapshot.docs.map((item) => mapMemory(item.id, item.data()));
+        const authorIds = [...new Set(mapped.map((memory) => memory.userId))];
+        const profileSnapshots = await Promise.all(authorIds.map((id) => getDoc(doc(db, 'publicProfiles', id))));
+        const blockedIds = new Set(profileSnapshots.filter((item) => item.data()?.status === 'blocked').map((item) => item.id));
+        onData(newestFirst(mapped.filter((memory) => !blockedIds.has(memory.userId))));
+      } catch (error) {
+        onError(error as Error);
+      }
     },
     onError,
   );
@@ -105,9 +129,18 @@ export function subscribePopularMemories(
   let memories: Memory[] = [];
   const likeCounts = new Map<string, number>();
   const publish = () => onData([...memories].sort((a, b) => (likeCounts.get(b.id) ?? 0) - (likeCounts.get(a.id) ?? 0)).slice(0, 10));
-  const unsubscribeMemories = onSnapshot(query(collection(db, 'memories'), where('moderationStatus', '==', 'approved')), (snapshot) => {
+  const unsubscribeMemories = onSnapshot(query(collection(db, 'memories'), where('moderationStatus', '==', 'approved')), async (snapshot) => {
     likeUnsubscribes.forEach((unsubscribe) => unsubscribe());
-    memories = snapshot.docs.map((item) => mapMemory(item.id, item.data()));
+    try {
+      const mapped = snapshot.docs.map((item) => mapMemory(item.id, item.data()));
+      const authorIds = [...new Set(mapped.map((memory) => memory.userId))];
+      const profileSnapshots = await Promise.all(authorIds.map((id) => getDoc(doc(db, 'publicProfiles', id))));
+      const blockedIds = new Set(profileSnapshots.filter((item) => item.data()?.status === 'blocked').map((item) => item.id));
+      memories = mapped.filter((memory) => !blockedIds.has(memory.userId));
+    } catch (error) {
+      onError(error as Error);
+      return;
+    }
     likeCounts.clear();
     likeUnsubscribes = memories.map((memory) => onSnapshot(collection(db, 'memories', memory.id, 'likes'), (likesSnapshot) => {
       likeCounts.set(memory.id, likesSnapshot.size);
@@ -146,7 +179,6 @@ export async function setMemoryModeration(memoryId: string, status: ModerationSt
 export async function removeMemory(memoryId: string): Promise<void> { await deleteDoc(doc(db, 'memories', memoryId)); }
 
 
-// Registra uma denúncia única por usuário e publicação.
 export async function reportMemory(memoryId: string, reporterId: string, reason: string): Promise<void> {
   const reportRef = doc(db, 'memories', memoryId, 'reports', reporterId);
   const existing = await getDoc(reportRef);

@@ -101,7 +101,6 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isActiveCompany() && resource.data.companyId == request.auth.uid);
     }
     match /blockedWords/{wordId} {
-      // A conta viajante consulta a lista para validar o texto antes de publicar.
       allow read: if signedIn();
       allow create: if isAdmin() && request.resource.data.word is string;
       allow update: if isAdmin() && request.resource.data.word is string;

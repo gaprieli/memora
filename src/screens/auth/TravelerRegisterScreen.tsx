@@ -35,7 +35,7 @@ export function TravelerRegisterScreen({ navigation }: Props) {
     if (!valid) return Alert.alert('Revise o cadastro', 'Preencha os campos obrigatórios e confirme que você tem pelo menos 18 anos.');
     setLoading(true);
     try {
-      const photoUrl = photo ? await uploadImage(photo.base64) : '';
+      const photoUrl = photo ? await uploadImage(photo.base64, photo.mimeType) : '';
       const verificationEmailSent = await registerTraveler({ name, username: normalizeUsername(username), email, password, bio, birthDate, photoUrl });
       navigation.navigate('EmailSent', { email: email.trim().toLowerCase(), verificationEmailSent });
     } catch (error) { Alert.alert('Não foi possível criar a conta', friendlyFirebaseError(error)); }
